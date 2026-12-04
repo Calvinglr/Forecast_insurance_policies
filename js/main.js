@@ -22,7 +22,6 @@ const DEFAULTS = {
   premium: 10000, frequency: 'Annual',
   premiumYears: 8, endAge: 100, reinvestYears: 10,
   wdDivOn: true, wdAdhocYear: 11, wdAdhocAmt: 20000, wdRegRate: 4, wdRegStart: 11,
-  horizon: '1y',
   'F1-name': 'AGAIF', 'F2-name': 'AGDIF', 'F3-name': 'Fund 3', 'F4-name': 'Fund 4',
   'F1-weight': 100, 'F2-weight': 0, 'F3-weight': 0, 'F4-weight': 0,
   'F1-fmc': 0, 'F2-fmc': 0, 'F3-fmc': 0, 'F4-fmc': 0,
@@ -44,7 +43,7 @@ const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 // Form field id -> short key used to save/restore a scenario in the page address.
 const URL_KEYS = {
   age: 'age', gender: 'sex', premium: 'prem', frequency: 'freq', premiumYears: 'py',
-  endAge: 'end', reinvestYears: 'ry', horizon: 'h',
+  endAge: 'end', reinvestYears: 'ry',
   wdDivOn: 'wdv', wdDivEnd: 'wde', wdAdhocOn: 'wao', wdAdhocYear: 'way', wdAdhocAmt: 'waa',
   wdRegOn: 'wro', wdRegRate: 'wrr', wdRegStart: 'wrs', wdRegEnd: 'wre',
   distribution: 'dist', trials: 'n', seed: 'seed',
@@ -62,7 +61,7 @@ function setField(id, value) {
 
 // Fill return / volatility / dividend boxes from the fund data for the chosen window.
 function applyHistoricalAssumptions(resetNav = false) {
-  const horizon = $('horizon').value;
+  const horizon = '1y'; // the notebook's default window for funds #1 and #2
   for (const code of FUND_CODES) {
     const f = DATA_KEY[code] ? fundData.funds[DATA_KEY[code]] : null;
     if (!f) {
@@ -165,7 +164,6 @@ function readForm() {
     distribution: $('distribution').value,
     seed: Math.max(Math.round(num($('seed'), DEFAULTS.seed)), 0),
     nTrials: clamp(Math.round(num($('trials'), DEFAULTS.trials)), 100, 100000),
-    horizon: $('horizon').value,
   };
 }
 
@@ -396,7 +394,7 @@ function startSensitivity() {
   const nTrials = Number($('sens-trials').value);
   const cells = buildCells();
   const workerCount = Math.max(1, Math.min(4, navigator.hardwareConcurrency || 2, cells.length));
-  const { seed, nTrials: _mainTrials, horizon, ...forecastInputs } = inputs;
+  const { seed, nTrials: _mainTrials, ...forecastInputs } = inputs;
   const results = {};
   const t0 = performance.now();
   $('sens-run').disabled = true;
@@ -586,7 +584,7 @@ function startDepletion() {
   const startYear = depStartYear(inputs);
   const nTrials = Number($('dep-trials').value);
   const cells = buildWithdrawalCells(startYear);
-  const { seed, nTrials: _mainTrials, horizon, ...forecastInputs } = inputs;
+  const { seed, nTrials: _mainTrials, ...forecastInputs } = inputs;
   const results = {};
   const ages = lastRows.map((r) => r.age);
   const t0 = performance.now();
@@ -666,20 +664,6 @@ function update() {
   const weightSum = FUND_CODES.reduce((s, c) => s + inputs.funds[c].weight, 0);
   const weightsOk = Math.abs(weightSum - 1) < 1e-6;
   setMsg('weight-total', `Fund weights add up to ${+(weightSum * 100).toFixed(2)}%${weightsOk ? '.' : ', but must add up to 100%.'}`, weightsOk ? 'good' : 'bad');
-
-  // Warn when the chosen history window has no data for a fund in use
-  const noData = FUND_CODES.filter((c) => {
-    if (!DATA_KEY[c]) return false;
-    const h = fundData.funds[DATA_KEY[c]].horizons[inputs.horizon];
-    return inputs.funds[c].weight > 0 && h.return === 0 && h.vol === 0;
-  });
-  setMsg(
-    'horizon-msg',
-    noData.length
-      ? `${noData.map((c) => inputs.funds[c].name).join(', ')} has no ${inputs.horizon} history in the notebook data, so its default return and volatility are 0. Type your own values below.`
-      : '',
-    'warn'
-  );
 
   // Premium validation (replaces AWV_validate_investment)
   const check = validateInvestment(plan, investment.paymentFrequency, investment.annualPremium);
@@ -798,7 +782,6 @@ async function init() {
     el.addEventListener('change', scheduleUpdate);
   });
   // Changing the history window refills the return/volatility boxes.
-  $('horizon').addEventListener('change', () => { applyHistoricalAssumptions(); scheduleUpdate(); });
   $('reset-assumptions').addEventListener('click', () => { applyHistoricalAssumptions(true); scheduleUpdate(); });
   $('new-path').addEventListener('click', () => {
     $('seed').value = Math.floor(Math.random() * 1_000_000);
