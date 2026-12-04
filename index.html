@@ -49,11 +49,41 @@
       </section>
 
       <section>
+        <h2>Withdrawals</h2>
+        <p class="hint">Tick any mix. Each one has its own period. While a regular withdrawal is active it replaces the dividend payout; a one-off amount is taken on top.</p>
+
+        <label class="check"><input type="checkbox" id="wdDivOn"> Pay out dividends as income</label>
+        <div id="wdDiv-fields" class="wd-fields">
+          <p class="hint" id="wdDiv-hint"></p>
+          <label>Until year (blank = to the end)
+            <input id="wdDivEnd" type="number" min="1" step="1">
+          </label>
+        </div>
+
+        <label class="check"><input type="checkbox" id="wdAdhocOn"> One-off (ad hoc) withdrawal, fixed dollars</label>
+        <div id="wdAdhoc-fields" class="wd-fields">
+          <div class="two">
+            <label>In year <input id="wdAdhocYear" type="number" min="1" step="1"></label>
+            <label>Amount ($) <input id="wdAdhocAmt" type="number" min="0" step="1000"></label>
+          </div>
+        </div>
+
+        <label class="check"><input type="checkbox" id="wdRegOn"> Regular yearly withdrawal (% of account value)</label>
+        <div id="wdReg-fields" class="wd-fields">
+          <label>Rate (0–100% of the account value when it starts)
+            <input id="wdRegRate" type="number" min="0" max="100" step="0.5">
+          </label>
+          <div class="two">
+            <label>From year <input id="wdRegStart" type="number" min="1" step="1"></label>
+            <label>Until year (blank = end) <input id="wdRegEnd" type="number" min="1" step="1"></label>
+          </div>
+          <p class="hint">The rate is applied once, to the account value on the first day of the start year. That dollar amount is then withdrawn every year (no inflation increase).</p>
+        </div>
+      </section>
+
+      <section>
         <h2>Funds</h2>
-        <label>AGAIF weight <output id="weight-out"></output>
-          <input id="weight" type="range" min="0" max="100" step="5">
-        </label>
-        <label>History window for default return / volatility
+        <label>History window for the notebook defaults (funds #1 and #2)
           <select id="horizon">
             <option value="1y">1 year</option>
             <option value="3y">3 years</option>
@@ -63,25 +93,64 @@
         </label>
         <p id="horizon-msg" class="msg"></p>
 
-        <div class="fund" id="fund-AGAIF">
-          <h3>AGAIF</h3>
-          <div class="three">
-            <label>Return % <input id="AGAIF-mu" type="number" step="0.1"></label>
-            <label>Volatility % <input id="AGAIF-sigma" type="number" step="0.1" min="0"></label>
-            <label>Dividend / unit <input id="AGAIF-div" type="number" step="0.001" min="0"></label>
+        <div class="fund" id="fund-F1">
+          <h3>Fund #1</h3>
+          <label>Fund name <input id="F1-name" type="text" maxlength="30"></label>
+          <div class="two">
+            <label>Weight % <input id="F1-weight" type="number" min="0" max="100" step="5"></label>
+            <label>Latest NAV <input id="F1-nav" type="number" step="0.0001" min="0.0001"></label>
           </div>
-          <p class="hint" id="AGAIF-price"></p>
-        </div>
-        <div class="fund" id="fund-AGDIF">
-          <h3>AGDIF</h3>
           <div class="three">
-            <label>Return % <input id="AGDIF-mu" type="number" step="0.1"></label>
-            <label>Volatility % <input id="AGDIF-sigma" type="number" step="0.1" min="0"></label>
-            <label>Dividend / unit <input id="AGDIF-div" type="number" step="0.001" min="0"></label>
+            <label>Return % <input id="F1-mu" type="number" step="0.1"></label>
+            <label>Volatility % <input id="F1-sigma" type="number" step="0.1" min="0"></label>
+            <label>Dividend / unit <input id="F1-div" type="number" step="0.001" min="0"></label>
           </div>
-          <p class="hint" id="AGDIF-price"></p>
+          <p class="hint" id="F1-price"></p>
         </div>
-        <button id="reset-assumptions" type="button" class="link">Reset return / volatility / dividend to historical</button>
+        <div class="fund" id="fund-F2">
+          <h3>Fund #2</h3>
+          <label>Fund name <input id="F2-name" type="text" maxlength="30"></label>
+          <div class="two">
+            <label>Weight % <input id="F2-weight" type="number" min="0" max="100" step="5"></label>
+            <label>Latest NAV <input id="F2-nav" type="number" step="0.0001" min="0.0001"></label>
+          </div>
+          <div class="three">
+            <label>Return % <input id="F2-mu" type="number" step="0.1"></label>
+            <label>Volatility % <input id="F2-sigma" type="number" step="0.1" min="0"></label>
+            <label>Dividend / unit <input id="F2-div" type="number" step="0.001" min="0"></label>
+          </div>
+          <p class="hint" id="F2-price"></p>
+        </div>
+        <div class="fund" id="fund-F3">
+          <h3>Fund #3</h3>
+          <label>Fund name <input id="F3-name" type="text" maxlength="30"></label>
+          <div class="two">
+            <label>Weight % <input id="F3-weight" type="number" min="0" max="100" step="5"></label>
+            <label>Latest NAV <input id="F3-nav" type="number" step="0.0001" min="0.0001"></label>
+          </div>
+          <div class="three">
+            <label>Return % <input id="F3-mu" type="number" step="0.1"></label>
+            <label>Volatility % <input id="F3-sigma" type="number" step="0.1" min="0"></label>
+            <label>Dividend / unit <input id="F3-div" type="number" step="0.001" min="0"></label>
+          </div>
+          <p class="hint" id="F3-price"></p>
+        </div>
+        <div class="fund" id="fund-F4">
+          <h3>Fund #4</h3>
+          <label>Fund name <input id="F4-name" type="text" maxlength="30"></label>
+          <div class="two">
+            <label>Weight % <input id="F4-weight" type="number" min="0" max="100" step="5"></label>
+            <label>Latest NAV <input id="F4-nav" type="number" step="0.0001" min="0.0001"></label>
+          </div>
+          <div class="three">
+            <label>Return % <input id="F4-mu" type="number" step="0.1"></label>
+            <label>Volatility % <input id="F4-sigma" type="number" step="0.1" min="0"></label>
+            <label>Dividend / unit <input id="F4-div" type="number" step="0.001" min="0"></label>
+          </div>
+          <p class="hint" id="F4-price"></p>
+        </div>
+        <p id="weight-total" class="msg"></p>
+        <button id="reset-assumptions" type="button" class="link">Reset return / volatility / dividend / NAV to notebook data</button>
       </section>
 
       <section>
@@ -204,7 +273,7 @@
           <li><strong>Welcome bonus</strong> = tier rate × annual premium (e.g. 3% × $10,000 = $300 in year 1), paid only in years a premium is received, and tiers count payments (so monthly year 2 is tier 2). The original notebook added the bare rate as dollars, paid it after premiums stopped, and used the policy year as the payment number, so its totals differ slightly.</li>
           <li><strong>Monte Carlo.</strong> Each trial draws one random return per fund per year (normal, or Student-t with 3 degrees of freedom), then runs the full forecast. Charts show percentiles across trials. The 5th–95th band covers 90% of outcomes. Note that median and percentile lines are taken year by year, so they don't trace any one trial.</li>
           <li><strong>Surrender value</strong> = account value − full-surrender charge × regular-premium value, using the plan's charge for that policy year (section 5.5 of the product summary). The notebook defines the charge but never charts it, so this is new.</li>
-          <li><strong>Withdrawal analysis.</strong> The notebook has no rate-based withdrawals, so this is a new rule: from the year after your "Reinvest dividends through year" setting, you withdraw (rate × account value on that day) every year as a fixed dollar amount, with no inflation increase. Dividends are reinvested rather than paid out. Withdrawals come from this year's dividends first, then reinvested-dividend units, then regular units. "Depleted" means the account can no longer pay the withdrawal and charges, or a withdrawal would leave less than the policy's $10,000 minimum (product summary 6.4). The $1,000 minimum withdrawal is not enforced.</li>
+          <li><strong>Withdrawal analysis.</strong> The notebook has no rate-based withdrawals, so this is a new rule: from the start year of your regular withdrawal (or the year after "Reinvest dividends through year" if you haven't ticked one), you withdraw (rate × account value on that day) every year as a fixed dollar amount, with no inflation increase. While it is active, dividends are reinvested rather than paid out. Your dividend and one-off settings still apply. Withdrawals come from this year's dividends first, then reinvested-dividend units, then regular units. "Depleted" means the account can no longer pay the withdrawal and charges, or a withdrawal would leave less than the policy's $10,000 minimum (product summary 6.4). The $1,000 minimum withdrawal is not enforced.</li>
           <li><strong>Regular vs reinvested-dividend units.</strong> Following the product summary, the supplementary charge, performance bonus and full-surrender charge apply only to units bought with premiums and bonuses. Reinvested dividends and top-ups sit in a separate pool without those charges, and withdrawing dividends carries no partial-withdrawal charge. Charges are taken from both pools pro rata.</li>
           <li><strong>Top-ups.</strong> If a year's charges exceed the account value, a real policy would lapse (product summary 7.5). The model instead adds a top-up to cover them and carries on. "Trials where the policy would lapse" counts trials where that happens at least once.</li>
           <li><strong>Calculation end age.</strong> The forecast runs from the entry age to the age you choose (maximum 100), counting the end age as the last policy year. The benefit-charge table stops at age 99, so age 100 uses the age-99 rate.</li>

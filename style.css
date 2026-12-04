@@ -73,7 +73,7 @@ input, select, button {
   font: inherit;
   color: var(--text);
 }
-input[type="number"], select {
+input[type="number"], input[type="text"], select {
   display: block;
   width: 100%;
   margin-top: 3px;
@@ -92,7 +92,10 @@ input:focus-visible, select:focus-visible, button:focus-visible {
 .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .three label { margin-top: 0; }
 .fund { margin-top: 12px; padding: 10px; background: var(--bg); border-radius: 8px; }
-.fund input[type="number"] { background: var(--surface); }
+.fund input[type="number"], .fund input[type="text"] { background: var(--surface); }
+.fund .two { margin-top: 0; }
+.fund > label { margin-top: 0; }
+.fund .two, .fund .three { margin-top: 6px; }
 .row { display: flex; gap: 8px; align-items: flex-end; }
 .row .grow { flex: 1; }
 button {
@@ -202,3 +205,9 @@ table.sens td { border-radius: 6px; font-weight: 600; font-size: 13px; }
 .chart-note:empty { display: none; }
 #dep-wrap .chart { min-height: 380px; }
 #dep-wrap .chart:empty { min-height: 0; }
+
+/* Withdrawal settings */
+.wd-fields { margin: 0 0 6px 24px; }
+.wd-fields[hidden] { display: none; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.panel .check { margin-top: 10px; }
