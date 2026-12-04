@@ -9,7 +9,9 @@ import { drawAll, clearAll, drawDepletion } from './charts.js';
 import { buildCells, renderSensitivity, renderLegend } from './sensitivity.js';
 import { buildWithdrawalCells, depletionSeries, RISK_THRESHOLD } from './withdrawal.js';
 
-const FUND_CODES = ['AGAIF', 'AGDIF'];
+const FUND_CODES = ['F1', 'F2', 'F3', 'F4'];
+// Funds #1 and #2 start from the notebook's AGAIF and AGDIF data; #3 and #4 start empty.
+const DATA_KEY = { F1: 'AGAIF', F2: 'AGDIF' };
 const $ = (id) => document.getElementById(id);
 
 let plan, fundData; // loaded from data/*.json
@@ -19,7 +21,11 @@ const DEFAULTS = {
   age: 57, gender: 'Male',
   premium: 10000, frequency: 'Annual',
   premiumYears: 8, endAge: 100, reinvestYears: 10,
-  weight: 100, horizon: '1y',
+  wdDivOn: true, wdAdhocYear: 11, wdAdhocAmt: 20000, wdRegRate: 4, wdRegStart: 11,
+  horizon: '1y',
+  'F1-name': 'AGAIF', 'F2-name': 'AGDIF', 'F3-name': 'Fund 3', 'F4-name': 'Fund 4',
+  'F1-weight': 100, 'F2-weight': 0, 'F3-weight': 0, 'F4-weight': 0,
+  'F3-nav': 1, 'F3-mu': 0, 'F3-sigma': 0, 'F3-div': 0, 'F4-nav': 1, 'F4-mu': 0, 'F4-sigma': 0, 'F4-div': 0,
   distribution: 'normal', trials: 10000, seed: 42,
 };
 
@@ -37,10 +43,12 @@ const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 // Form field id -> short key used to save/restore a scenario in the page address.
 const URL_KEYS = {
   age: 'age', gender: 'sex', premium: 'prem', frequency: 'freq', premiumYears: 'py',
-  endAge: 'end', reinvestYears: 'ry', weight: 'w', horizon: 'h',
+  endAge: 'end', reinvestYears: 'ry', horizon: 'h',
+  wdDivOn: 'wdv', wdDivEnd: 'wde', wdAdhocOn: 'wao', wdAdhocYear: 'way', wdAdhocAmt: 'waa',
+  wdRegOn: 'wro', wdRegRate: 'wrr', wdRegStart: 'wrs', wdRegEnd: 'wre',
   distribution: 'dist', trials: 'n', seed: 'seed',
 };
-const ASSUMPTION_KEYS = FUND_CODES.flatMap((c) => ['mu', 'sigma', 'div'].map((k) => `${c}-${k}`));
+const ASSUMPTION_KEYS = FUND_CODES.flatMap((c) => ['name', 'weight', 'mu', 'sigma', 'div', 'nav'].map((k) => `${c}-${k}`));
 
 // ---------------------------------------------------------------------------
 // Form <-> defaults <-> URL
@@ -52,22 +60,31 @@ function setField(id, value) {
 }
 
 // Fill return / volatility / dividend boxes from the fund data for the chosen window.
-function applyHistoricalAssumptions() {
+function applyHistoricalAssumptions(resetNav = false) {
   const horizon = $('horizon').value;
   for (const code of FUND_CODES) {
-    const f = fundData.funds[code];
+    const f = DATA_KEY[code] ? fundData.funds[DATA_KEY[code]] : null;
+    if (!f) {
+      // Funds #3 and #4: no notebook data. Only an explicit reset clears them.
+      if (resetNav) for (const k of ['nav', 'mu', 'sigma', 'div']) setField(`${code}-${k}`, DEFAULTS[`${code}-${k}`]);
+      $(`${code}-price`).textContent = 'No notebook data for this fund: type its NAV, return, volatility and dividend.';
+      continue;
+    }
     const h = f.horizons[horizon];
     setField(`${code}-mu`, +(h.return * 100).toFixed(2));
     setField(`${code}-sigma`, +(h.vol * 100).toFixed(2));
     setField(`${code}-div`, f.latestDividend);
-    $(`${code}-price`).textContent = `Latest NAV ${f.latestPrice.toFixed(4)} · data as of ${fundData.asOf}`;
+    if (resetNav) setField(`${code}-nav`, +f.latestPrice.toFixed(4));
+    $(`${code}-price`).textContent = `Notebook data (${f.name}): NAV ${f.latestPrice.toFixed(4)} as of ${fundData.asOf}. Type over any box to change it.`;
   }
 }
 
 function loadFromUrl() {
   const q = new URLSearchParams(location.search);
   for (const [id, key] of Object.entries(URL_KEYS)) {
-    if (q.has(key)) $(id).value = q.get(key);
+    if (!q.has(key)) continue;
+    if ($(id).type === 'checkbox') $(id).checked = q.get(key) === '1';
+    else $(id).value = q.get(key);
   }
 }
 function loadAssumptionsFromUrl() {
@@ -76,7 +93,7 @@ function loadAssumptionsFromUrl() {
 }
 function saveToUrl() {
   const q = new URLSearchParams();
-  for (const [id, key] of Object.entries(URL_KEYS)) q.set(key, $(id).value);
+  for (const [id, key] of Object.entries(URL_KEYS)) q.set(key, $(id).type === 'checkbox' ? ($(id).checked ? '1' : '0') : $(id).value);
   for (const id of ASSUMPTION_KEYS) q.set(id, $(id).value);
   try { history.replaceState(null, '', '?' + q.toString()); } catch { /* ignore (e.g. file://) */ }
 }
@@ -89,21 +106,48 @@ function readForm() {
   const entryAge = clamp(Math.round(num($('age'), DEFAULTS.age)), 0, 99);
   const endAge = clamp(Math.round(num($('endAge'), DEFAULTS.endAge)), entryAge, 100);
   const projectionYears = endAge - entryAge + 1;
-  const weightAGAIF = clamp(num($('weight'), DEFAULTS.weight), 0, 100) / 100;
-  const weights = { AGAIF: weightAGAIF, AGDIF: 1 - weightAGAIF };
-
   const funds = {};
   for (const code of FUND_CODES) {
     funds[code] = {
-      weight: weights[code],
+      name: $(`${code}-name`).value.trim() || DEFAULTS[`${code}-name`],
+      weight: clamp(num($(`${code}-weight`), 0), 0, 100) / 100,
       mu: num($(`${code}-mu`), 0) / 100,
       sigma: Math.max(num($(`${code}-sigma`), 0), 0) / 100,
       dividend: Math.max(num($(`${code}-div`), 0), 0),
-      price: fundData.funds[code].latestPrice,
+      price: num($(`${code}-nav`), 0) > 0 ? num($(`${code}-nav`), 0) : 1,
     };
   }
 
+  // Withdrawal settings: dividends, a one-off dollar amount and a regular % withdrawal can be combined.
+  const optYear = (id) => {
+    const v = parseFloat($(id).value);
+    return Number.isFinite(v) && v >= 1 ? Math.round(v) : null;
+  };
+  const reinvestSlider = clamp(Math.round(num($('reinvestYears'), 0)), 0, projectionYears);
+  const withdrawals = {};
+  if ($('wdDivOn').checked) {
+    const until = optYear('wdDivEnd');
+    if (until !== null) withdrawals.dividendsUntil = until;
+  }
+  if ($('wdAdhocOn').checked) {
+    withdrawals.oneOff = {
+      year: clamp(optYear('wdAdhocYear') ?? DEFAULTS.wdAdhocYear, 1, projectionYears),
+      amount: Math.max(num($('wdAdhocAmt'), 0), 0),
+    };
+  }
+  if ($('wdRegOn').checked) {
+    withdrawals.regular = {
+      startYear: clamp(optYear('wdRegStart') ?? DEFAULTS.wdRegStart, 1, projectionYears),
+      endYear: optYear('wdRegEnd'),
+      rate: clamp(num($('wdRegRate'), 0), 0, 100) / 100,
+    };
+  }
+  // With "pay out dividends" unticked, dividends are always reinvested.
+  const yearsToReinvest = $('wdDivOn').checked ? reinvestSlider : projectionYears;
+
   return {
+    withdrawals,
+    reinvestSlider,
     client: {
       entryAge,
       gender: $('gender').value,
@@ -113,7 +157,7 @@ function readForm() {
       paymentFrequency: $('frequency').value,
       premiumPaymentYears: clamp(Math.round(num($('premiumYears'), 8)), 1, 8),
       projectionYears,
-      yearsToReinvest: clamp(Math.round(num($('reinvestYears'), 0)), 0, projectionYears),
+      yearsToReinvest,
     },
     funds,
     distribution: $('distribution').value,
@@ -160,7 +204,7 @@ function renderTable(rows, inputs) {
   const cols = [
     ['Year', (r) => r.policyYear, 'txt'],
     ['Age', (r) => r.age, 'txt'],
-    ...active.map((c) => [`${c} NAV (start)`, m((r) => r.navBeg[c])]),
+    ...active.map((c) => [`${inputs.funds[c].name} NAV (start)`, m((r) => r.navBeg[c])]),
     ['Value (start)', m((r) => r.totalTavBeg)],
     ['Welcome bonus', m((r) => r.welcomeBonus)],
     ['Investment bonus', m((r) => r.investmentBonus)],
@@ -173,8 +217,8 @@ function renderTable(rows, inputs) {
     ['Benefit charge', m((r) => r.benefitCharge)],
     ['Total fees & charges', m((r) => r.totalFees)],
     ['Top-up required', m((r) => r.topupRequired)],
-    ...active.map((c) => [`${c} units (end)`, (r) => r.unitsEnd[c].toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })]),
-    ...active.map((c) => [`${c} value (end)`, m((r) => r.tavEnd[c])]),
+    ...active.map((c) => [`${inputs.funds[c].name} units (end)`, (r) => r.unitsEnd[c].toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })]),
+    ...active.map((c) => [`${inputs.funds[c].name} value (end)`, m((r) => r.tavEnd[c])]),
     ['Total value (end)', m((r) => r.totalTavEnd)],
   ];
 
@@ -282,7 +326,7 @@ function sensKeyOf(inputs) {
   const funds = {};
   for (const [code, f] of Object.entries(inputs.funds)) funds[code] = { weight: f.weight, dividend: f.dividend, price: f.price };
   return JSON.stringify({
-    client: inputs.client, investment: inputs.investment, funds,
+    client: inputs.client, investment: inputs.investment, funds, withdrawals: inputs.withdrawals,
     distribution: inputs.distribution, seed: inputs.seed,
   });
 }
@@ -456,11 +500,14 @@ let depRunKey = null; // depKeyOf() of the inputs the running analysis started w
 function depKeyOf(inputs) {
   return JSON.stringify({
     client: inputs.client, investment: inputs.investment, funds: inputs.funds,
+    withdrawals: { ...inputs.withdrawals, regular: inputs.withdrawals.regular ? { ...inputs.withdrawals.regular, rate: 0 } : null },
     distribution: inputs.distribution, seed: inputs.seed,
   });
 }
-// Withdrawals begin the year after the "reinvest dividends through year N" setting.
-const depStartYear = (inputs) => inputs.investment.yearsToReinvest + 1;
+// The chart varies the regular withdrawal rate. It starts in the year you chose for the regular
+// withdrawal, or else the year after the "reinvest dividends through year N" setting.
+const depStartYear = (inputs) =>
+  inputs.withdrawals.regular ? inputs.withdrawals.regular.startYear : inputs.reinvestSlider + 1;
 const depPossible = (inputs) => depStartYear(inputs) <= inputs.investment.projectionYears;
 
 function setDepStatus(text, { progress = null, isError = false } = {}) {
@@ -501,8 +548,8 @@ function renderDepletion() {
       : `The highest rate here with at most a ${pct(RISK_THRESHOLD)} chance of depletion by age ${data.finalAge} is ${pct(data.sustainable)}` +
         (data.sustainable === data.rates[data.rates.length - 1] ? ' (the top of the range).' : '.');
   $('dep-note').textContent =
-    `Withdrawals start at age ${depGrid.startAge}: each year you withdraw the rate × the account value on that day, as a fixed dollar ` +
-    `amount with no inflation increase, and dividends are reinvested. Depleted = the account can no longer pay the withdrawal and ` +
+    `Regular withdrawals start at age ${depGrid.startAge}: each year you withdraw the rate × the account value on that day, as a fixed dollar ` +
+    `amount with no inflation increase. Your other withdrawal settings still apply. Depleted = the account can no longer pay the withdrawal and ` +
     `charges, or a withdrawal would leave less than the policy's $10,000 minimum. Each point is ${depGrid.n.toLocaleString()} trials (seed ${depGrid.seed}), using your current fund assumptions. ${verdict}`;
 }
 
@@ -516,11 +563,14 @@ function refreshDepInfo(inputs) {
   if (depPossible(inputs)) {
     const startYear = depStartYear(inputs);
     $('dep-info').textContent =
-      `Withdrawals would start at age ${inputs.client.entryAge + startYear - 1} (policy year ${startYear}), ` +
-      `the year after your "Reinvest dividends through year ${inputs.investment.yearsToReinvest}" setting.`;
+      `Regular withdrawals would start at age ${inputs.client.entryAge + startYear - 1} (policy year ${startYear}), ` +
+      (inputs.withdrawals.regular
+        ? 'the start year you chose under Withdrawals.'
+        : `the year after your "Reinvest dividends through year ${inputs.reinvestSlider}" setting.`) +
+      ' Your other withdrawal settings (dividends, one-off) still apply.';
   } else {
     $('dep-info').textContent =
-      'There is no withdrawal period in this projection. Lower "Reinvest dividends through year" below the end age to analyse withdrawals.';
+      'There is no withdrawal period in this projection. Pick an earlier start year, or lower "Reinvest dividends through year" below the end age.';
   }
   $('dep-run').disabled = !!depRun || !depPossible(inputs);
 }
@@ -598,20 +648,28 @@ function update() {
   $('premiumYears-out').textContent = investment.premiumPaymentYears;
   $('endAge').min = inputs.client.entryAge;
   $('endAge-out').textContent = `${inputs.client.entryAge + investment.projectionYears - 1} (${investment.projectionYears} year${investment.projectionYears === 1 ? '' : 's'})`;
-  $('reinvestYears-out').textContent = investment.yearsToReinvest;
-  $('weight-out').textContent = `${Math.round(inputs.funds.AGAIF.weight * 100)}% / AGDIF ${Math.round(inputs.funds.AGDIF.weight * 100)}%`;
-  $('fund-AGAIF').style.opacity = inputs.funds.AGAIF.weight > 0 ? 1 : 0.5;
-  $('fund-AGDIF').style.opacity = inputs.funds.AGDIF.weight > 0 ? 1 : 0.5;
+  $('reinvestYears-out').textContent = inputs.reinvestSlider;
+  for (const [on, box] of [['wdDivOn', 'wdDiv-fields'], ['wdAdhocOn', 'wdAdhoc-fields'], ['wdRegOn', 'wdReg-fields']]) {
+    $(box).hidden = !$(on).checked;
+  }
+  $('reinvestYears').disabled = !$('wdDivOn').checked;
+  $('wdDiv-hint').textContent = `Dividends are reinvested through year ${inputs.reinvestSlider} (set under Investment), then paid out as income.`;
+  for (const id of ['wdDivEnd', 'wdAdhocYear', 'wdRegStart', 'wdRegEnd']) $(id).max = investment.projectionYears;
+  for (const c of FUND_CODES) $(`fund-${c}`).style.opacity = inputs.funds[c].weight > 0 ? 1 : 0.55;
+  const weightSum = FUND_CODES.reduce((s, c) => s + inputs.funds[c].weight, 0);
+  const weightsOk = Math.abs(weightSum - 1) < 1e-6;
+  setMsg('weight-total', `Fund weights add up to ${+(weightSum * 100).toFixed(2)}%${weightsOk ? '.' : ', but must add up to 100%.'}`, weightsOk ? 'good' : 'bad');
 
   // Warn when the chosen history window has no data for a fund in use
   const noData = FUND_CODES.filter((c) => {
-    const h = fundData.funds[c].horizons[inputs.horizon];
+    if (!DATA_KEY[c]) return false;
+    const h = fundData.funds[DATA_KEY[c]].horizons[inputs.horizon];
     return inputs.funds[c].weight > 0 && h.return === 0 && h.vol === 0;
   });
   setMsg(
     'horizon-msg',
     noData.length
-      ? `${noData.join(', ')} has no ${inputs.horizon} history in the notebook data, so its default return and volatility are 0. Type your own values below.`
+      ? `${noData.map((c) => inputs.funds[c].name).join(', ')} has no ${inputs.horizon} history in the notebook data, so its default return and volatility are 0. Type your own values below.`
       : '',
     'warn'
   );
@@ -627,9 +685,14 @@ function update() {
     'warn'
   );
   const err = $('error');
-  if (!check.ok) {
+  const problem = !check.ok
+    ? check.message + ' Increase the premium or choose a more frequent plan.'
+    : !weightsOk
+      ? `The fund weights add up to ${+(weightSum * 100).toFixed(2)}%. They must add up to 100%.`
+      : null;
+  if (problem) {
     stopWorker();
-    err.textContent = check.message + ' Increase the premium or choose a more frequent plan.';
+    err.textContent = problem;
     err.hidden = false;
     lastRows = null; lastSim = null; lastInputs = null;
     sensGrid = null;
@@ -652,7 +715,7 @@ function update() {
   err.hidden = true;
 
   // Sample path = trial 1 of the simulation (first draw from the seeded stream). Instant.
-  const shocks = makeTrialShocks(FUND_CODES, investment.projectionYears, inputs.seed, inputs.distribution)();
+  const shocks = makeTrialShocks(FUND_CODES, investment.projectionYears, inputs.seed, inputs.distribution, FUND_CODES.filter((c) => inputs.funds[c].weight > 0))();
   lastRows = runForecast(plan, { ...inputs, shocks });
   lastSim = null; // old simulation no longer matches these inputs
   lastInputs = inputs;
@@ -720,7 +783,7 @@ async function init() {
   $('frequency').innerHTML = FREQUENCIES.map((f) => `<option>${f}</option>`).join('');
   for (const [id, v] of Object.entries(DEFAULTS)) setField(id, v);
   loadFromUrl();                // scenario saved in the page address (if any)
-  applyHistoricalAssumptions(); // fill return/vol/dividend for the chosen window...
+  applyHistoricalAssumptions(true); // fill return/vol/dividend/NAV for the chosen window...
   loadAssumptionsFromUrl();     // ...then let any saved edits win
 
   document.querySelectorAll('.panel input, .panel select').forEach((el) => {
@@ -729,7 +792,7 @@ async function init() {
   });
   // Changing the history window refills the return/volatility boxes.
   $('horizon').addEventListener('change', () => { applyHistoricalAssumptions(); scheduleUpdate(); });
-  $('reset-assumptions').addEventListener('click', () => { applyHistoricalAssumptions(); scheduleUpdate(); });
+  $('reset-assumptions').addEventListener('click', () => { applyHistoricalAssumptions(true); scheduleUpdate(); });
   $('new-path').addEventListener('click', () => {
     $('seed').value = Math.floor(Math.random() * 1_000_000);
     scheduleUpdate();

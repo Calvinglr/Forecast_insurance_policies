@@ -53,20 +53,26 @@ export function makeStudentT(seed, df = 3) {
 
 // One seeded stream that hands out the random "shocks" for trial after trial.
 //
-//   const next = makeTrialShocks(['AGAIF', 'AGDIF'], 43, 42, 'normal');
-//   next()  // trial 1: { AGAIF: [43 numbers], AGDIF: [43 numbers] }
+//   const next = makeTrialShocks(['F1', 'F2', 'F3', 'F4'], 43, 42, 'normal', ['F1', 'F3']);
+//   next()  // trial 1: { F1: [43 numbers], F2: [...], F3: [...], F4: [...] }
 //   next()  // trial 2: ...
 //
-// Shocks are always drawn for EVERY fund, in the same order, even if a fund has a 0%
-// weight. That way a fund's path does not change when you move the weight slider.
-// The engine turns a shock into a return:  return = mean + volatility * shock.
-export function makeTrialShocks(fundCodes, years, seed, distribution) {
-  const draw = distribution === 't' ? makeStudentT(seed, 3) : makeNormal(seed);
+// The first two funds share one stream and are always drawn, even at 0% weight, so a fund's
+// path does not change when you move the weights. Any further fund has its own stream (seed +
+// a fixed offset) and is only drawn when it is in `activeCodes`, so adding funds 3 and 4 never
+// changes the paths of funds 1 and 2. The engine turns a shock into a return:
+// return = mean + volatility * shock. It only reads shocks for funds with a weight above zero.
+export function makeTrialShocks(fundCodes, years, seed, distribution, activeCodes = fundCodes) {
+  const make = (s) => (distribution === 't' ? makeStudentT(s, 3) : makeNormal(s));
+  const shared = make(seed);
+  const own = {};
+  fundCodes.forEach((code, i) => { if (i >= 2) own[code] = make(seed + 1000003 * (i - 1)); });
   return function nextTrial() {
     const out = {};
-    for (const code of fundCodes) {
-      out[code] = Array.from({ length: years }, () => draw());
-    }
+    fundCodes.forEach((code, i) => {
+      if (i < 2) out[code] = Array.from({ length: years }, () => shared());
+      else if (activeCodes.includes(code)) out[code] = Array.from({ length: years }, () => own[code]());
+    });
     return out;
   };
 }

@@ -19,8 +19,11 @@ self.onmessage = (event) => {
   }
 };
 
+// Funds that actually hold money (weight above zero); the others need no random draws.
+const activeOf = (inputs) => Object.keys(inputs.funds).filter((c) => inputs.funds[c].weight > 0);
+
 function runMain({ plan, inputs, nTrials, seed, fundCodes }) {
-  const nextShocks = makeTrialShocks(fundCodes, inputs.investment.projectionYears, seed, inputs.distribution);
+  const nextShocks = makeTrialShocks(fundCodes, inputs.investment.projectionYears, seed, inputs.distribution, activeOf(inputs));
   const result = runMonteCarlo(plan, inputs, nTrials, nextShocks, (fraction) =>
     self.postMessage({ type: 'progress', fraction })
   );
@@ -30,7 +33,7 @@ function runMain({ plan, inputs, nTrials, seed, fundCodes }) {
 
 // Each cell changes one assumption:
 //   mu + sigma           -> every fund in your mix earns this return with this volatility
-//   withdrawalRate       -> from startYear, withdraw rate x account value each year (dividends reinvested before)
+//   withdrawalRate       -> regular withdrawal of rate x account value, from startYear
 // Every cell restarts the same seeded stream, so cells differ only because of the assumption.
 function runCells({ plan, inputs, nTrials, seed, fundCodes, cells }) {
   const years = inputs.investment.projectionYears;
@@ -44,13 +47,14 @@ function runCells({ plan, inputs, nTrials, seed, fundCodes, cells }) {
       cellInputs = { ...cellInputs, funds };
     }
     if (cell.withdrawalRate !== undefined) {
+      // Only the regular withdrawal changes; the user's dividend and one-off settings still apply.
+      const wd = inputs.withdrawals || {};
       cellInputs = {
         ...cellInputs,
-        investment: { ...inputs.investment, yearsToReinvest: cell.startYear - 1 }, // reinvest until withdrawals start
-        withdrawalPlan: { startYear: cell.startYear, rate: cell.withdrawalRate },
+        withdrawals: { ...wd, regular: { startYear: cell.startYear, endYear: wd.regular ? wd.regular.endYear : null, rate: cell.withdrawalRate } },
       };
     }
-    const nextShocks = makeTrialShocks(fundCodes, years, seed, inputs.distribution);
+    const nextShocks = makeTrialShocks(fundCodes, years, seed, inputs.distribution, activeOf(inputs));
     const r = runMonteCarlo(plan, cellInputs, nTrials, nextShocks);
     self.postMessage({
       type: 'cell',
