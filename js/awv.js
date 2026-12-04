@@ -118,13 +118,16 @@ export function validateInvestment(plan, frequency, annualPremium) {
 //   },
 //   shocks:       { AGAIF: [z1, z2, ...], ... },            // standard random draws, one per year
 //   distribution: 'normal' | 't',
-//   withdrawalPlan: { startYear, rate }                      // optional, see below
+//   withdrawals:  { dividendsUntil?, oneOff?, regular? }     // optional, see runForecast
 // }
 //
-// withdrawalPlan (optional): from policy year `startYear`, withdraw a fixed dollar amount each year,
-// equal to `rate` x the account value at the start of that year (the "4% rule" idea). It replaces
-// the usual dividend payout, so dividends are reinvested and the withdrawal is taken from the account.
-// The withdrawal is capped at what the account holds. Leave it out for the notebook's behaviour.
+// withdrawals (optional) combines three kinds of withdrawal, each with its own period:
+//   dividendsUntil  last policy year in which dividends are paid out (after the reinvestment period)
+//   regular         { startYear, endYear?, rate }: from startYear, withdraw a fixed dollar amount each year equal
+//                   to rate x the account value at the start of startYear (the "4% rule" idea). While active it
+//                   replaces the dividend payout, so dividends are reinvested.
+//   oneOff          { year, amount }: a fixed dollar amount in one year, on top of the above.
+// Every withdrawal is capped at what the account holds. Leave it out for the notebook's behaviour.
 //
 // Returns an array with one row per policy year.
 export function runForecast(plan, inputs) {
@@ -134,7 +137,11 @@ export function runForecast(plan, inputs) {
   const annualisedPremium = investment.annualPremium;
   const premiumPaymentYears = investment.premiumPaymentYears;
   const onPremiumHoliday = false; // not modelled in the notebook either
-  const withdrawalPlan = inputs.withdrawalPlan || null;
+  // withdrawals = { dividendsUntil?, oneOff: {year, amount}?, regular: {startYear, endYear?, rate}? }
+  const wd = inputs.withdrawals || {};
+  const regular = wd.regular || null;
+  const oneOff = wd.oneOff || null;
+  const dividendsUntil = wd.dividendsUntil ?? Infinity; // last policy year dividends are paid out
   let fixedWithdrawal = null; // the dollar amount, fixed in the first withdrawal year
 
   // The investment and performance bonuses are only paid if ALL regular premiums are paid
@@ -203,7 +210,9 @@ export function runForecast(plan, inputs) {
       const regUnits = regBeg[c] + regSub[c];
 
       const z = shocks[c][t];
-      const ret = distribution === 'normal' ? f.mu + f.sigma * z : z * (f.sigma * tScale) + f.mu;
+      // NAV growth = gross return (mean + volatility x shock) minus the annual fund management charge.
+      const gross = distribution === 'normal' ? f.mu + f.sigma * z : z * (f.sigma * tScale) + f.mu;
+      const ret = gross - (f.fmc ?? 0);
       navEnd[c] = navBeg[c] * (1 + ret);
 
       regV[c] = regUnits * navEnd[c];
@@ -213,15 +222,28 @@ export function runForecast(plan, inputs) {
     }
 
     // --- withdraw or reinvest dividends ---
-    const decision = withdrawOrReinvest(policyYear, investment.yearsToReinvest);
+    // Three withdrawals can be combined, each with its own period:
+    //  - dividends paid out as income (after the reinvestment period, up to dividendsUntil)
+    //  - a regular yearly withdrawal: rate x account value on the first day of its start year, a fixed
+    //    dollar amount every year after that. While it is active it replaces the dividend payout.
+    //  - a one-off dollar amount in a single year, on top of the above.
+    const dividendsPaid =
+      withdrawOrReinvest(policyYear, investment.yearsToReinvest) === 'Withdraw' && policyYear <= dividendsUntil;
     const totalDiv = codes.reduce((s, c) => s + cash[c], 0);
-    let withdrawal = decision === 'Withdraw' ? totalDiv : 0;
-    const planActive = !!withdrawalPlan && policyYear >= withdrawalPlan.startYear;
-    if (planActive) {
-      if (fixedWithdrawal === null) fixedWithdrawal = withdrawalPlan.rate * totalTavBeg;
-      const available = Math.max(codes.reduce((s, c) => s + tavGD[c], 0), 0);
-      withdrawal = Math.min(fixedWithdrawal, available);
+    let withdrawal = dividendsPaid ? totalDiv : 0;
+    const regularActive = !!regular && policyYear >= regular.startYear && policyYear <= (regular.endYear ?? Infinity);
+    const oneOffActive = !!oneOff && policyYear === oneOff.year;
+    const planActive = regularActive || oneOffActive;
+    if (regularActive) {
+      if (fixedWithdrawal === null) fixedWithdrawal = regular.rate * totalTavBeg;
+      withdrawal = fixedWithdrawal;
     }
+    if (oneOffActive) withdrawal += oneOff.amount;
+    if (planActive) {
+      const available = Math.max(codes.reduce((s, c) => s + tavGD[c], 0), 0);
+      withdrawal = Math.min(withdrawal, available);
+    }
+    const decision = withdrawal > 0 ? 'Withdraw' : 'Reinvest';
     const monthlyIncome = withdrawal / 12;
     cumWithdrawals += withdrawal;
 

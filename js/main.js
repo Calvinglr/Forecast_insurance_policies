@@ -25,6 +25,7 @@ const DEFAULTS = {
   horizon: '1y',
   'F1-name': 'AGAIF', 'F2-name': 'AGDIF', 'F3-name': 'Fund 3', 'F4-name': 'Fund 4',
   'F1-weight': 100, 'F2-weight': 0, 'F3-weight': 0, 'F4-weight': 0,
+  'F1-fmc': 0, 'F2-fmc': 0, 'F3-fmc': 0, 'F4-fmc': 0,
   'F3-nav': 1, 'F3-mu': 0, 'F3-sigma': 0, 'F3-div': 0, 'F4-nav': 1, 'F4-mu': 0, 'F4-sigma': 0, 'F4-div': 0,
   distribution: 'normal', trials: 10000, seed: 42,
 };
@@ -48,7 +49,7 @@ const URL_KEYS = {
   wdRegOn: 'wro', wdRegRate: 'wrr', wdRegStart: 'wrs', wdRegEnd: 'wre',
   distribution: 'dist', trials: 'n', seed: 'seed',
 };
-const ASSUMPTION_KEYS = FUND_CODES.flatMap((c) => ['name', 'weight', 'mu', 'sigma', 'div', 'nav'].map((k) => `${c}-${k}`));
+const ASSUMPTION_KEYS = FUND_CODES.flatMap((c) => ['name', 'weight', 'mu', 'sigma', 'div', 'nav', 'fmc'].map((k) => `${c}-${k}`));
 
 // ---------------------------------------------------------------------------
 // Form <-> defaults <-> URL
@@ -114,6 +115,7 @@ function readForm() {
       mu: num($(`${code}-mu`), 0) / 100,
       sigma: Math.max(num($(`${code}-sigma`), 0), 0) / 100,
       dividend: Math.max(num($(`${code}-div`), 0), 0),
+      fmc: Math.max(num($(`${code}-fmc`), 0), 0) / 100,
       price: num($(`${code}-nav`), 0) > 0 ? num($(`${code}-nav`), 0) : 1,
     };
   }
@@ -324,7 +326,7 @@ let sensRunKey = null;  // sensKeyOf() of the inputs the current run was started
 // Everything that changes the grid EXCEPT each fund's return and volatility (the grid replaces those).
 function sensKeyOf(inputs) {
   const funds = {};
-  for (const [code, f] of Object.entries(inputs.funds)) funds[code] = { weight: f.weight, dividend: f.dividend, price: f.price };
+  for (const [code, f] of Object.entries(inputs.funds)) funds[code] = { weight: f.weight, dividend: f.dividend, price: f.price, fmc: f.fmc };
   return JSON.stringify({
     client: inputs.client, investment: inputs.investment, funds, withdrawals: inputs.withdrawals,
     distribution: inputs.distribution, seed: inputs.seed,
@@ -655,7 +657,12 @@ function update() {
   $('reinvestYears').disabled = !$('wdDivOn').checked;
   $('wdDiv-hint').textContent = `Dividends are reinvested through year ${inputs.reinvestSlider} (set under Investment), then paid out as income.`;
   for (const id of ['wdDivEnd', 'wdAdhocYear', 'wdRegStart', 'wdRegEnd']) $(id).max = investment.projectionYears;
-  for (const c of FUND_CODES) $(`fund-${c}`).style.opacity = inputs.funds[c].weight > 0 ? 1 : 0.55;
+  for (const c of FUND_CODES) {
+    $(`fund-${c}`).style.opacity = inputs.funds[c].weight > 0 ? 1 : 0.55;
+    const f = inputs.funds[c];
+    const r = (x) => +(x * 100).toFixed(2);
+    $(`${c}-growth`).textContent = `NAV growth = ${r(f.mu)}% return − ${r(f.fmc)}% charge = ${r(f.mu - f.fmc)}% a year`;
+  }
   const weightSum = FUND_CODES.reduce((s, c) => s + inputs.funds[c].weight, 0);
   const weightsOk = Math.abs(weightSum - 1) < 1e-6;
   setMsg('weight-total', `Fund weights add up to ${+(weightSum * 100).toFixed(2)}%${weightsOk ? '.' : ', but must add up to 100%.'}`, weightsOk ? 'good' : 'bad');
