@@ -32,6 +32,21 @@ function baseLayout(title, xTitle, yTitle) {
   };
 }
 
+// Hover header "Age 57 (Policy Year 1)": the x axis becomes categories named that way, and the
+// tick labels are switched back to plain ages, shown about ten times along the axis.
+function useAgeLabels(layout, ages) {
+  const labels = ages.map((a, i) => `Age ${a} (Policy Year ${i + 1})`);
+  const step = Math.max(1, Math.ceil(ages.length / 10));
+  layout.xaxis.type = 'category';
+  layout.xaxis.categoryorder = 'array';
+  layout.xaxis.categoryarray = labels;
+  layout.xaxis.tickmode = 'array';
+  layout.xaxis.tickvals = labels.filter((_, i) => i % step === 0);
+  layout.xaxis.ticktext = ages.filter((_, i) => i % step === 0);
+  layout.xaxis.tickangle = 0;
+  return labels;
+}
+
 // 1. Histogram of the final value, with lines at the 5th / median / 95th percentile.
 export function drawHistogram(el, res) {
   const last = res.ages[res.ages.length - 1];
@@ -71,14 +86,15 @@ export function drawHistogram(el, res) {
 function drawBand(el, { ages, p5, med, p95, color, fill, title, yTitle, medName, label }) {
   const layout = baseLayout(title, 'Age', yTitle);
   layout.hovermode = 'x unified';
+  const labels = useAgeLabels(layout, ages);
   Plotly.react(el, [
     {
-      type: 'scatter', mode: 'lines', x: ages.concat([...ages].reverse()), y: p95.concat([...p5].reverse()),
+      type: 'scatter', mode: 'lines', x: labels.concat([...labels].reverse()), y: p95.concat([...p5].reverse()),
       fill: 'toself', fillcolor: fill, line: { color: 'rgba(0,0,0,0)' },
       hoverinfo: 'skip', name: '5th–95th percentile',
     },
     {
-      type: 'scatter', mode: 'lines', x: ages, y: med, name: medName,
+      type: 'scatter', mode: 'lines', x: labels, y: med, name: medName,
       line: { color, width: 2.5 },
       customdata: ages.map((_, i) => [p5[i], p95[i]]),
       hovertemplate:
@@ -115,10 +131,11 @@ export function drawFeeBreakdown(el, res) {
   layout.barmode = 'group';
   layout.bargap = 0.15;
   layout.hovermode = 'x unified';
+  const labels = useAgeLabels(layout, res.ages);
   Plotly.react(el, [
-    { type: 'bar', x: res.ages, y: res.suppMed, name: 'Supplementary charge', marker: { color: ORANGE },
+    { type: 'bar', x: labels, y: res.suppMed, name: 'Supplementary charge', marker: { color: ORANGE },
       hovertemplate: '$%{y:,.0f}' },
-    { type: 'bar', x: res.ages, y: res.benMed, name: 'Benefit charge', marker: { color: RED },
+    { type: 'bar', x: labels, y: res.benMed, name: 'Benefit charge', marker: { color: RED },
       hovertemplate: '$%{y:,.0f}' },
   ], layout, config());
 }
@@ -132,25 +149,26 @@ export function drawSurrender(el, res, extras) {
   const surrMed = res.surrMed;
   const layout = baseLayout('Premiums paid vs account value vs surrender value', 'Age', 'Value');
   layout.hovermode = 'x unified';
+  const labels = useAgeLabels(layout, ages);
   Plotly.react(el, [
     {
-      type: 'scatter', mode: 'lines', x: ages.concat([...ages].reverse()), y: res.tavP95.concat([...res.tavP5].reverse()),
+      type: 'scatter', mode: 'lines', x: labels.concat([...labels].reverse()), y: res.tavP95.concat([...res.tavP5].reverse()),
       fill: 'toself', fillcolor: BLUE_FILL, line: { color: 'rgba(0,0,0,0)' },
       hoverinfo: 'skip', name: 'Account value 5th–95th percentile',
     },
     {
-      type: 'scatter', mode: 'lines', x: ages, y: res.tavMed, name: 'Account value (median)',
+      type: 'scatter', mode: 'lines', x: labels, y: res.tavMed, name: 'Account value (median)',
       line: { color: BLUE, width: 2.5 },
       customdata: ages.map((_, i) => [res.tavP5[i], res.tavP95[i]]),
       hovertemplate: 'Account value: $%{y:,.0f} (5th $%{customdata[0]:,.0f}, 95th $%{customdata[1]:,.0f})<extra></extra>',
     },
     {
-      type: 'scatter', mode: 'lines', x: ages, y: surrMed, name: 'Surrender value (median)',
+      type: 'scatter', mode: 'lines', x: labels, y: surrMed, name: 'Surrender value (median)',
       line: { color: GREEN, width: 2.5, dash: 'dash' },
       hovertemplate: 'Surrender value: $%{y:,.0f}<extra></extra>',
     },
     {
-      type: 'scatter', mode: 'lines', x: ages, y: extras.cumPremiums, name: 'Cumulative premiums paid',
+      type: 'scatter', mode: 'lines', x: labels, y: extras.cumPremiums, name: 'Cumulative premiums paid',
       line: { color: ORANGE, width: 2.5, shape: 'hv' },
       hovertemplate: 'Premiums paid: $%{y:,.0f}<extra></extra>',
     },
