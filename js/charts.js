@@ -32,18 +32,23 @@ function baseLayout(title, xTitle, yTitle) {
   };
 }
 
-// Hover header "Age 57 (Policy Year 1)": the x axis becomes categories named that way, and the
-// tick labels are switched back to plain ages, shown about ten times along the axis.
+// Hover header "Age 57 (Policy Year 1)": the x axis becomes categories named that way. Plotly would
+// show tick text in the hover header at the labelled ticks, so the axis's own labels are switched
+// off and the plain ages (about ten of them) are drawn as annotations instead.
 function useAgeLabels(layout, ages) {
   const labels = ages.map((a, i) => `Age ${a} (Policy Year ${i + 1})`);
   const step = Math.max(1, Math.ceil(ages.length / 10));
   layout.xaxis.type = 'category';
   layout.xaxis.categoryorder = 'array';
   layout.xaxis.categoryarray = labels;
-  layout.xaxis.tickmode = 'array';
-  layout.xaxis.tickvals = labels.filter((_, i) => i % step === 0);
-  layout.xaxis.ticktext = ages.filter((_, i) => i % step === 0);
-  layout.xaxis.tickangle = 0;
+  layout.xaxis.showticklabels = false;
+  layout.xaxis.title = { ...layout.xaxis.title, standoff: 26 };
+  layout.annotations = (layout.annotations || []).concat(
+    labels.flatMap((label, i) => (i % step ? [] : [{
+      xref: 'x', x: label, yref: 'paper', y: 0, yanchor: 'top', yshift: -5, showarrow: false,
+      text: String(ages[i]), font: { size: 12, color: cssVar('--text') },
+    }]))
+  );
   return labels;
 }
 
