@@ -24,7 +24,9 @@ export function runMonteCarlo(plan, inputs, nTrials, nextShocks, onProgress) {
   // One typed array per policy year, holding that year's value for every trial.
   // (Year-major, so we can sort one year at a time.)
   const mk = () => Array.from({ length: years }, () => new Float64Array(nTrials));
-  const tav = mk(), fee = mk(), supp = mk(), ben = mk();
+  const tav = mk(), fee = mk(), supp = mk(), ben = mk(), surr = mk();
+  // Surrender value = account value - full-surrender charge x regular-premium value (reinvested dividends carry no charge).
+  const surrFactor = Array.from({ length: years }, (_, y) => plan.fullSurrenderCharge[String(y + 1)] ?? 0);
   let trialsNeedingTopup = 0;
   const firstTopupInYear = new Array(years).fill(0); // trials whose FIRST top-up falls in year y
 
@@ -38,7 +40,10 @@ export function runMonteCarlo(plan, inputs, nTrials, nextShocks, onProgress) {
       fee[y][i] = r.totalFees;
       supp[y][i] = r.supplementaryCharge;
       ben[y][i] = r.benefitCharge;
-      if (!r.fundSufficient && firstTopup < 0) firstTopup = y;
+      surr[y][i] = r.totalTavEnd - surrFactor[y] * r.regularValue;
+      // An event = the account can't pay its charges (a top-up would be needed) or a withdrawal would
+      // leave less than the $10,000 minimum.
+      if ((!r.fundSufficient || r.withdrawalBlocked) && firstTopup < 0) firstTopup = y;
     }
     if (firstTopup >= 0) { trialsNeedingTopup++; firstTopupInYear[firstTopup]++; }
     if (onProgress && (i + 1) % progressEvery === 0) onProgress((i + 1) / nTrials);
@@ -59,6 +64,7 @@ export function runMonteCarlo(plan, inputs, nTrials, nextShocks, onProgress) {
   const [feeP5, feeMed, feeP95] = stat(fee, [5, 50, 95]);
   const [suppMed] = stat(supp, [50]);
   const [benMed] = stat(ben, [50]);
+  const [surrMed] = stat(surr, [50]);
 
   // Running total: how many trials have needed a top-up by the end of each policy year.
   const topupCumulative = [];
@@ -67,6 +73,6 @@ export function runMonteCarlo(plan, inputs, nTrials, nextShocks, onProgress) {
   const ages = Array.from({ length: years }, (_, t) => inputs.client.entryAge + t);
   return {
     n: nTrials, ages, finalTavs, trialsNeedingTopup, topupCumulative,
-    tavP5, tavMed, tavP95, feeP5, feeMed, feeP95, suppMed, benMed,
+    tavP5, tavMed, tavP95, feeP5, feeMed, feeP95, suppMed, benMed, surrMed,
   };
 }

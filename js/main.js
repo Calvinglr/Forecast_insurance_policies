@@ -3,7 +3,7 @@
 //   form inputs -> readForm() -> runForecast()   -> sample-path table   (instant)
 //                            \-> Web Worker      -> Monte Carlo charts  (after a short pause)
 
-import { FREQUENCIES, runForecast, summarise, validateInvestment } from './awv.js';
+import { FREQUENCIES, PREMIUM_TERM_YEARS, runForecast, summarise, validateInvestment } from './awv.js';
 import { makeTrialShocks } from './rng.js';
 import { drawAll, clearAll, drawDepletion } from './charts.js';
 import { buildCells, renderSensitivity, renderLegend } from './sensitivity.js';
@@ -144,7 +144,7 @@ function renderCards() {
   if (sim && sim.trialsNeedingTopup > 0) {
     const pct = (100 * sim.trialsNeedingTopup) / sim.n;
     cards.push({
-      k: 'Trials where fees outrun the account (top-up needed)',
+      k: 'Trials where the policy would lapse (top-up needed)',
       v: `${pct < 1 ? pct.toFixed(2) : pct.toFixed(1)}%`, warn: true,
     });
   }
@@ -503,7 +503,7 @@ function renderDepletion() {
   $('dep-note').textContent =
     `Withdrawals start at age ${depGrid.startAge}: each year you withdraw the rate × the account value on that day, as a fixed dollar ` +
     `amount with no inflation increase, and dividends are reinvested. Depleted = the account can no longer pay the withdrawal and ` +
-    `charges. Each point is ${depGrid.n.toLocaleString()} trials (seed ${depGrid.seed}), using your current fund assumptions. ${verdict}`;
+    `charges, or a withdrawal would leave less than the policy's $10,000 minimum. Each point is ${depGrid.n.toLocaleString()} trials (seed ${depGrid.seed}), using your current fund assumptions. ${verdict}`;
 }
 
 function checkDepStale() {
@@ -571,19 +571,18 @@ function chartExtras() {
   let paid = 0;
   return {
     cumPremiums: lastRows.map((r) => (paid += r.contribution)),
-    surrenderFactors: lastRows.map((r) => plan.fullSurrenderCharge[String(r.policyYear)] ?? 0),
   };
 }
 
 function updateSurrenderNote(sim, extras) {
-  const surrender = sim.tavMed.map((v, i) => v * (1 - extras.surrenderFactors[i]));
+  const surrender = sim.surrMed;
   const firstAge = (series) => {
     const i = series.findIndex((v, k) => extras.cumPremiums[k] > 0 && v >= extras.cumPremiums[k]);
     return i < 0 ? 'never within the projection' : `age ${sim.ages[i]}`;
   };
   const pct = (y) => `${Math.round((plan.fullSurrenderCharge[String(y)] ?? 0) * 100)}%`;
   $('surrender-note').textContent =
-    `Surrender value = account value × (1 − full-surrender charge). The charge is ${pct(1)} in year 1, falling to ${pct(10)} in year 10, ` +
+    `Surrender value = account value − full-surrender charge × regular-premium value (reinvested dividends carry no surrender charge). The charge is ${pct(1)} in year 1, falling to ${pct(10)} in year 10, ` +
     `and 0% from year 11. Median account value first reaches the premiums paid at ${firstAge(sim.tavMed)}; median surrender value at ${firstAge(surrender)}.`;
 }
 
@@ -620,6 +619,13 @@ function update() {
   // Premium validation (replaces AWV_validate_investment)
   const check = validateInvestment(plan, investment.paymentFrequency, investment.annualPremium);
   setMsg('premium-msg', check.message, check.ok ? 'good' : 'bad');
+  setMsg(
+    'years-msg',
+    investment.premiumPaymentYears < PREMIUM_TERM_YEARS
+      ? `AWV has an 8-year premium term. Paying for fewer years would put a real policy on premium holiday, which this page does not model. The investment and performance bonuses need all premiums paid, so they are switched off here.`
+      : '',
+    'warn'
+  );
   const err = $('error');
   if (!check.ok) {
     stopWorker();
@@ -671,11 +677,12 @@ function update() {
 
   // Charts: grey out the old ones and restart the simulation after a short pause,
   // so dragging a slider doesn't launch a run for every tick.
-  $('charts').classList.add('stale');
   stopWorker();
+  $('charts').classList.add('stale');
   setStatus('Updating simulation…');
   simTimer = setTimeout(() => startSimulation(inputs), 350);
 }
+
 
 // Run at most once per animation frame so dragging a slider stays smooth.
 let queued = false;

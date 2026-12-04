@@ -28,7 +28,7 @@ export const METRICS = {
   tavMed: { label: 'Median value', word: 'Median', kind: 'value', pick: (c, i) => c.tavMed[i] },
   tavP5: { label: '5th percentile (bad case)', word: '5th percentile', kind: 'value', pick: (c, i) => c.tavP5[i] },
   tavP95: { label: '95th percentile (good case)', word: '95th percentile', kind: 'value', pick: (c, i) => c.tavP95[i] },
-  topup: { label: 'Trials needing a top-up', word: 'Trials needing a top-up', kind: 'share', pick: (c, i, n) => c.topupCumulative[i] / n },
+  topup: { label: 'Trials where policy would lapse', word: 'Trials where policy would lapse', kind: 'share', pick: (c, i, n) => c.topupCumulative[i] / n },
 };
 
 // ---------------------------------------------------------------------------
@@ -116,7 +116,7 @@ export function renderSensitivity(el, grid, { metric, yearIndex }) {
       const tip =
         `Return ${pct(ret)}, volatility ${pct(vol)} — ${m.word}` +
         (m.kind === 'share'
-          ? `: ${(v * 100).toFixed(1)}% of trials needed a top-up by age ${age}`
+          ? `: ${(v * 100).toFixed(1)}% of trials would have lapsed (needed a top-up) by age ${age}`
           : ` at age ${age}: ${full(v)} (${(v / Math.max(premiums, 1)).toFixed(2)}× the ${full(premiums)} paid in)`);
       html += `<td style="background:rgb(${bg});color:${textOn(bg)}" title="${tip}">${label}</td>`;
     }

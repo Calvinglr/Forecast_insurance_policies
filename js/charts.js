@@ -124,12 +124,12 @@ export function drawFeeBreakdown(el, res) {
 }
 
 // Premiums paid vs account value vs surrender value, over age.
-// extras = { cumPremiums: [...], surrenderFactors: [...] } with one entry per policy year.
-// Surrender value = account value x (1 - full-surrender charge), so its percentiles are the
-// account value's percentiles scaled by the same factor in each year.
+// extras = { cumPremiums: [...] } with one entry per policy year.
+// res.surrMed is the median surrender value: account value minus the full-surrender charge on the
+// regular-premium part of it (reinvested dividends carry no surrender charge).
 export function drawSurrender(el, res, extras) {
   const { ages } = res;
-  const surrMed = res.tavMed.map((v, i) => v * (1 - extras.surrenderFactors[i]));
+  const surrMed = res.surrMed;
   const layout = baseLayout('Premiums paid vs account value vs surrender value', 'Age', 'Value');
   layout.hovermode = 'x unified';
   Plotly.react(el, [

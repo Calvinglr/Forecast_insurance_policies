@@ -6,6 +6,8 @@
 // Bonus and charge rules (notebook cell 9)
 // ---------------------------------------------------------------------------
 
+export const PREMIUM_TERM_YEARS = 8;           // AWV has a fixed 8-year premium term
+export const MIN_VALUE_AFTER_WITHDRAWAL = 10000; // product summary 6.4
 const PAYMENTS_PER_YEAR = { Annual: 1, 'Semi-Annual': 2, Quarterly: 4, Monthly: 12 };
 export const FREQUENCIES = Object.keys(PAYMENTS_PER_YEAR);
 
@@ -135,6 +137,10 @@ export function runForecast(plan, inputs) {
   const withdrawalPlan = inputs.withdrawalPlan || null;
   let fixedWithdrawal = null; // the dollar amount, fixed in the first withdrawal year
 
+  // The investment and performance bonuses are only paid if ALL regular premiums are paid
+  // (product summary 4.4 and 4.5). Stopping early would put the policy on premium holiday.
+  const allPremiumsPaid = premiumPaymentYears >= PREMIUM_TERM_YEARS;
+
   // Only funds with a weight above zero take part (same as the notebook).
   const codes = Object.keys(fundInputs).filter((c) => fundInputs[c].weight > 0);
   const weightSum = codes.reduce((s, c) => s + fundInputs[c].weight, 0);
@@ -144,11 +150,14 @@ export function runForecast(plan, inputs) {
   const df = 3;
   const tScale = Math.sqrt((df - 2) / df);
 
-  let nav = {}, tav = {}, units = {};
+  // Two pools of units per fund. "Regular" units come from premiums and bonuses; the supplementary
+  // charge, performance bonus and surrender charge apply only to these (the "Regular Premium Policy
+  // Value"). "Other" units are reinvested dividends and top-ups, which carry no such charges.
+  let nav = {}, reg = {}, oth = {};
   for (const c of codes) {
     nav[c] = fundInputs[c].price;
-    tav[c] = 0;
-    units[c] = 0;
+    reg[c] = 0;
+    oth[c] = 0;
   }
 
   let cumRegularPaid = 0, cumTopup = 0, cumWithdrawals = 0;
@@ -159,9 +168,10 @@ export function runForecast(plan, inputs) {
     const age = client.entryAge + t;
 
     const navBeg = { ...nav };
-    const tavBeg = { ...tav };
-    const unitsBeg = { ...units };
-    const totalTavBeg = codes.reduce((s, c) => s + tavBeg[c], 0);
+    const regBeg = { ...reg };
+    const othBeg = { ...oth };
+    const regularValueBeg = codes.reduce((s, c) => s + regBeg[c] * navBeg[c], 0);
+    const totalTavBeg = codes.reduce((s, c) => s + (regBeg[c] + othBeg[c]) * navBeg[c], 0);
 
     // --- contributions and bonuses ---
     const annualContribution = policyYear <= premiumPaymentYears ? annualisedPremium : 0;
@@ -176,45 +186,66 @@ export function runForecast(plan, inputs) {
       ? welcomeBonusRate(plan, frequency, firstPaymentNumber, annualisedPremium) * annualisedPremium
       : 0;
 
-    const investmentBonusAmt = investmentBonus(plan, policyYear, onPremiumHoliday, annualisedPremium);
-    const performanceBonusAmt = performanceBonus(plan, policyYear, onPremiumHoliday, totalTavBeg);
+    const investmentBonusAmt = allPremiumsPaid
+      ? investmentBonus(plan, policyYear, onPremiumHoliday, annualisedPremium) : 0;
+    // The performance bonus is a % of the Regular Premium Policy Value (not reinvested dividends).
+    const performanceBonusAmt = allPremiumsPaid
+      ? performanceBonus(plan, policyYear, onPremiumHoliday, regularValueBeg) : 0;
     const contributionAftBonuses =
       annualContribution + welcomeBonusAmt + investmentBonusAmt + performanceBonusAmt;
     cumRegularPaid += annualContribution;
 
     // --- per-fund subscription, growth and dividends ---
-    const unitsSub = {}, navEnd = {}, growth = {}, div = {}, tavGD = {};
+    const regSub = {}, navEnd = {}, regV = {}, othV = {}, cash = {}, tavGD = {};
     for (const c of codes) {
       const f = fundInputs[c];
-      unitsSub[c] = contributionAftBonuses ? (contributionAftBonuses * f.weight) / navBeg[c] : 0;
-      const tavSub = tavBeg[c] + unitsSub[c] * navBeg[c];
+      regSub[c] = contributionAftBonuses ? (contributionAftBonuses * f.weight) / navBeg[c] : 0;
+      const regUnits = regBeg[c] + regSub[c];
 
       const z = shocks[c][t];
       const ret = distribution === 'normal' ? f.mu + f.sigma * z : z * (f.sigma * tScale) + f.mu;
-
       navEnd[c] = navBeg[c] * (1 + ret);
-      growth[c] = (unitsBeg[c] + unitsSub[c]) * (navEnd[c] - navBeg[c]);
-      div[c] = (unitsBeg[c] + unitsSub[c]) * f.dividend;
-      tavGD[c] = tavSub + growth[c] + div[c];
+
+      regV[c] = regUnits * navEnd[c];
+      othV[c] = othBeg[c] * navEnd[c];
+      cash[c] = (regUnits + othBeg[c]) * f.dividend; // this year's dividends, paid on all units
+      tavGD[c] = regV[c] + othV[c] + cash[c];
     }
 
     // --- withdraw or reinvest dividends ---
     const decision = withdrawOrReinvest(policyYear, investment.yearsToReinvest);
-    const totalDiv = codes.reduce((s, c) => s + div[c], 0);
+    const totalDiv = codes.reduce((s, c) => s + cash[c], 0);
     let withdrawal = decision === 'Withdraw' ? totalDiv : 0;
-    if (withdrawalPlan && policyYear >= withdrawalPlan.startYear) {
+    const planActive = !!withdrawalPlan && policyYear >= withdrawalPlan.startYear;
+    if (planActive) {
       if (fixedWithdrawal === null) fixedWithdrawal = withdrawalPlan.rate * totalTavBeg;
       const available = Math.max(codes.reduce((s, c) => s + tavGD[c], 0), 0);
       withdrawal = Math.min(fixedWithdrawal, available);
     }
     const monthlyIncome = withdrawal / 12;
-    const pwCharge = withdrawal ? partialWithdrawalCharge(plan, policyYear, withdrawal) : 0;
     cumWithdrawals += withdrawal;
 
-    // --- charges, computed on total value then split by weight ---
-    const sumTavGD = codes.reduce((s, c) => s + tavGD[c], 0);
-    const tavBeforeFees = sumTavGD - withdrawal - pwCharge;
-    const suppCharge = supplementaryChargeMonthly(plan, policyYear, tavBeforeFees) * 12;
+    // Where the withdrawal comes from: this year's dividends first, then reinvested-dividend units,
+    // then regular units. Only regular units carry the partial withdrawal charge (summary 8.4).
+    const regAfter = {}, othAfter = {};
+    let withdrawnFromRegular = 0;
+    for (const c of codes) {
+      const w = fundInputs[c].weight;
+      const wc = withdrawal * w;
+      const fromCash = Math.min(wc, cash[c]);
+      const fromOth = Math.min(wc - fromCash, othV[c]);
+      const fromReg = wc - fromCash - fromOth;
+      withdrawnFromRegular += fromReg;
+      othAfter[c] = othV[c] - fromOth + (cash[c] - fromCash); // dividends not paid out are reinvested
+      regAfter[c] = regV[c] - fromReg;
+    }
+    const pwCharge = withdrawnFromRegular ? partialWithdrawalCharge(plan, policyYear, withdrawnFromRegular) : 0;
+    for (const c of codes) regAfter[c] -= pwCharge * fundInputs[c].weight; // charge cancels regular units
+
+    // --- charges, computed on policy value then split by weight ---
+    const tavBeforeFees = codes.reduce((s, c) => s + regAfter[c] + othAfter[c], 0);
+    const regularBeforeFees = codes.reduce((s, c) => s + regAfter[c], 0);
+    const suppCharge = supplementaryChargeMonthly(plan, policyYear, regularBeforeFees) * 12;
     const benCharge =
       benefitChargeMonthly(plan, client.gender, age, cumRegularPaid, cumTopup, cumWithdrawals, tavBeforeFees) * 12;
     const totalFees = suppCharge + benCharge;
@@ -223,25 +254,25 @@ export function runForecast(plan, inputs) {
     const topupRequired = fundSufficient ? 0 : totalFees - tavBeforeFees;
     cumTopup += topupRequired;
 
-    const unitsEnd = {}, tavEnd = {};
+    // Product summary 6.4: after a withdrawal at least $10,000 must remain in the policy.
+    const withdrawalBlocked = planActive && withdrawal > 0 && tavBeforeFees < MIN_VALUE_AFTER_WITHDRAWAL;
+
+    const regEnd = {}, othEnd = {};
     for (const c of codes) {
       const w = fundInputs[c].weight;
-      const withdrawalF = withdrawal * w;
-      const pwChargeF = pwCharge * w;
       const feesF = totalFees * w;
       const topupF = topupRequired * w;
-
-      const unitsFromDiv = div[c] / navEnd[c];
-      const tavF = tavGD[c] - withdrawalF - pwChargeF - feesF + topupF;
-      unitsEnd[c] = Math.max(
-        0,
-        unitsBeg[c] + unitsSub[c] + unitsFromDiv
-          - withdrawalF / navEnd[c] - pwChargeF / navEnd[c] - feesF / navEnd[c] + topupF / navEnd[c]
-      );
-      tavEnd[c] = Math.max(0, tavF);
+      const poolTotal = regAfter[c] + othAfter[c];
+      const regShare = poolTotal > 0 ? regAfter[c] / poolTotal : 1; // fees come off both pools pro rata
+      const regValue = Math.max(0, regAfter[c] - feesF * regShare);
+      const othValue = Math.max(0, othAfter[c] - feesF * (1 - regShare) + topupF); // top-ups join the other pool
+      regEnd[c] = navEnd[c] > 0 ? regValue / navEnd[c] : 0; // units
+      oth[c] = navEnd[c] > 0 ? othValue / navEnd[c] : 0;
+      regAfter[c] = regValue; othAfter[c] = othValue; // reuse as year-end values
     }
 
-    const totalTavEnd = codes.reduce((s, c) => s + tavEnd[c], 0);
+    const totalTavEnd = codes.reduce((s, c) => s + regAfter[c] + othAfter[c], 0);
+    const regularValueEnd = codes.reduce((s, c) => s + regAfter[c], 0);
 
     rows.push({
       policyYear, age,
@@ -256,13 +287,16 @@ export function runForecast(plan, inputs) {
       supplementaryCharge: suppCharge,
       benefitCharge: benCharge,
       totalFees,
-      fundSufficient, topupRequired,
-      unitsEnd, tavEnd, totalTavEnd,
+      fundSufficient, topupRequired, withdrawalBlocked,
+      regularValue: regularValueEnd,
+      unitsEnd: Object.fromEntries(codes.map((c) => [c, regEnd[c] + oth[c]])),
+      tavEnd: Object.fromEntries(codes.map((c) => [c, regAfter[c] + othAfter[c]])),
+      totalTavEnd,
     });
 
     nav = navEnd;
-    tav = tavEnd;
-    units = unitsEnd;
+    reg = regEnd;
+    // oth was updated in place above
   }
   return rows;
 }
