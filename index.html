@@ -39,6 +39,7 @@
         <label>Premium payment years <output id="premiumYears-out"></output>
           <input id="premiumYears" type="range" min="1" max="8" step="1">
         </label>
+        <p id="years-msg" class="msg"></p>
         <label>Calculate until age <output id="endAge-out"></output>
           <input id="endAge" type="range" min="57" max="100" step="1">
         </label>
@@ -137,16 +138,18 @@
             <option value="tavMed">Median value</option>
             <option value="tavP5">5th percentile (bad case)</option>
             <option value="tavP95">95th percentile (good case)</option>
-            <option value="topup">Trials needing a top-up</option>
+            <option value="topup">Trials where policy would lapse</option>
           </select>
         </label>
         <label>At age <select id="sens-age"></select></label>
         <label>Trials per cell
           <select id="sens-trials">
-            <option value="500">500</option>
             <option value="1000" selected>1,000</option>
-            <option value="2000">2,000</option>
-            <option value="5000">5,000 (slow)</option>
+            <option value="5000">5,000</option>
+            <option value="10000">10,000</option>
+            <option value="25000">25,000 (slow)</option>
+            <option value="50000">50,000 (very slow)</option>
+            <option value="100000">100,000 (very slow)</option>
           </select>
         </label>
         <button id="sens-run" type="button" class="primary">Run sensitivity analysis</button>
@@ -167,10 +170,12 @@
       <div class="sens-controls">
         <label>Trials per withdrawal rate
           <select id="dep-trials">
-            <option value="500">500</option>
-            <option value="1000">1,000</option>
-            <option value="2000" selected>2,000</option>
-            <option value="5000">5,000 (slow)</option>
+            <option value="1000" selected>1,000</option>
+            <option value="5000">5,000</option>
+            <option value="10000">10,000</option>
+            <option value="25000">25,000 (slow)</option>
+            <option value="50000">50,000 (very slow)</option>
+            <option value="100000">100,000 (very slow)</option>
           </select>
         </label>
         <button id="dep-run" type="button" class="primary">Run withdrawal analysis</button>
@@ -195,12 +200,13 @@
       <details class="notes">
         <summary>Model notes</summary>
         <ul>
-          <li><strong>Premium payment years.</strong> The notebook's <code>investment</code> sets 3 years, but its forecast function ignores that and hard-codes the plan's 8-year term. This page defaults to 8 to match the notebook, and lets you change it.</li>
+          <li><strong>Premium payment years.</strong> The notebook's <code>investment</code> sets 3 years, but its forecast function ignores that and hard-codes the plan's 8-year term. This page defaults to 8. The real policy has a fixed 8-year term, so choosing fewer years also switches off the investment and performance bonuses, which need all premiums paid.</li>
           <li><strong>Welcome bonus</strong> = tier rate × annual premium (e.g. 3% × $10,000 = $300 in year 1), paid only in years a premium is received, and tiers count payments (so monthly year 2 is tier 2). The original notebook added the bare rate as dollars, paid it after premiums stopped, and used the policy year as the payment number, so its totals differ slightly.</li>
           <li><strong>Monte Carlo.</strong> Each trial draws one random return per fund per year (normal, or Student-t with 3 degrees of freedom), then runs the full forecast. Charts show percentiles across trials. The 5th–95th band covers 90% of outcomes. Note that median and percentile lines are taken year by year, so they don't trace any one trial.</li>
-          <li><strong>Surrender value</strong> = account value × (1 − full-surrender charge), using the plan's charge for that policy year (section 5.5 of the notebook). The notebook defines the charge but never charts it, so this is new.</li>
-          <li><strong>Withdrawal analysis.</strong> The notebook has no rate-based withdrawals, so this is a new rule: from the year after your "Reinvest dividends through year" setting, you withdraw (rate × account value on that day) every year as a fixed dollar amount, with no inflation increase. Dividends are reinvested rather than paid out. "Depleted" means the account can no longer pay the withdrawal and charges, which is where the model would add a top-up.</li>
-          <li><strong>Top-ups.</strong> If a year's charges exceed the account value, the model adds a top-up to cover them. "Trials needing top-ups" counts trials where that happens at least once.</li>
+          <li><strong>Surrender value</strong> = account value − full-surrender charge × regular-premium value, using the plan's charge for that policy year (section 5.5 of the product summary). The notebook defines the charge but never charts it, so this is new.</li>
+          <li><strong>Withdrawal analysis.</strong> The notebook has no rate-based withdrawals, so this is a new rule: from the year after your "Reinvest dividends through year" setting, you withdraw (rate × account value on that day) every year as a fixed dollar amount, with no inflation increase. Dividends are reinvested rather than paid out. Withdrawals come from this year's dividends first, then reinvested-dividend units, then regular units. "Depleted" means the account can no longer pay the withdrawal and charges, or a withdrawal would leave less than the policy's $10,000 minimum (product summary 6.4). The $1,000 minimum withdrawal is not enforced.</li>
+          <li><strong>Regular vs reinvested-dividend units.</strong> Following the product summary, the supplementary charge, performance bonus and full-surrender charge apply only to units bought with premiums and bonuses. Reinvested dividends and top-ups sit in a separate pool without those charges, and withdrawing dividends carries no partial-withdrawal charge. Charges are taken from both pools pro rata.</li>
+          <li><strong>Top-ups.</strong> If a year's charges exceed the account value, a real policy would lapse (product summary 7.5). The model instead adds a top-up to cover them and carries on. "Trials where the policy would lapse" counts trials where that happens at least once.</li>
           <li><strong>Calculation end age.</strong> The forecast runs from the entry age to the age you choose (maximum 100), counting the end age as the last policy year. The benefit-charge table stops at age 99, so age 100 uses the age-99 rate.</li>
           <li><strong>Not modelled:</strong> premium holiday, voluntary top-ups, surrender, and switching funds.</li>
           <li><strong>Fund data</strong> is a snapshot (see <code>data/funds.json</code>). Dividends are a fixed amount per unit per year.</li>
