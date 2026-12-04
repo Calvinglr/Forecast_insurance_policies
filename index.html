@@ -105,6 +105,8 @@
             <label>Volatility % <input id="F1-sigma" type="number" step="0.1" min="0"></label>
             <label>Dividend / unit <input id="F1-div" type="number" step="0.001" min="0"></label>
           </div>
+          <label>Annual fund management charge % <input id="F1-fmc" type="number" step="0.01" min="0"></label>
+          <p class="hint" id="F1-growth"></p>
           <p class="hint" id="F1-price"></p>
         </div>
         <div class="fund" id="fund-F2">
@@ -119,6 +121,8 @@
             <label>Volatility % <input id="F2-sigma" type="number" step="0.1" min="0"></label>
             <label>Dividend / unit <input id="F2-div" type="number" step="0.001" min="0"></label>
           </div>
+          <label>Annual fund management charge % <input id="F2-fmc" type="number" step="0.01" min="0"></label>
+          <p class="hint" id="F2-growth"></p>
           <p class="hint" id="F2-price"></p>
         </div>
         <div class="fund" id="fund-F3">
@@ -133,6 +137,8 @@
             <label>Volatility % <input id="F3-sigma" type="number" step="0.1" min="0"></label>
             <label>Dividend / unit <input id="F3-div" type="number" step="0.001" min="0"></label>
           </div>
+          <label>Annual fund management charge % <input id="F3-fmc" type="number" step="0.01" min="0"></label>
+          <p class="hint" id="F3-growth"></p>
           <p class="hint" id="F3-price"></p>
         </div>
         <div class="fund" id="fund-F4">
@@ -147,6 +153,8 @@
             <label>Volatility % <input id="F4-sigma" type="number" step="0.1" min="0"></label>
             <label>Dividend / unit <input id="F4-div" type="number" step="0.001" min="0"></label>
           </div>
+          <label>Annual fund management charge % <input id="F4-fmc" type="number" step="0.01" min="0"></label>
+          <p class="hint" id="F4-growth"></p>
           <p class="hint" id="F4-price"></p>
         </div>
         <p id="weight-total" class="msg"></p>
@@ -279,6 +287,7 @@
           <li><strong>Calculation end age.</strong> The forecast runs from the entry age to the age you choose (maximum 100), counting the end age as the last policy year. The benefit-charge table stops at age 99, so age 100 uses the age-99 rate.</li>
           <li><strong>Not modelled:</strong> premium holiday, voluntary top-ups, surrender, and switching funds.</li>
           <li><strong>Fund data</strong> is a snapshot (see <code>data/funds.json</code>). Dividends are a fixed amount per unit per year.</li>
+          <li><strong>Fund management charge.</strong> Each fund has an annual charge, taken out of its NAV growth: NAV growth = return − charge (for example 8% − 1.45% = 6.55%). It starts at 0% because the notebook data has no charge, so enter the figure from the fund fact sheet, and leave the return as the gross figure if the fact sheet return is before charges. If your historical return is already net of the charge, leave the charge at 0%. In the sensitivity table the return axis is the return before this charge.</li>
           <li><strong>Random numbers</strong> come from a seeded JavaScript generator, so the same seed gives different paths than numpy would.</li>
         </ul>
       </details>
