@@ -25,7 +25,7 @@ const DEFAULTS = {
   'F1-name': 'AGAIF', 'F2-name': 'AGDIF', 'F3-name': 'Fund 3', 'F4-name': 'Fund 4',
   'F1-weight': 100, 'F2-weight': 0, 'F3-weight': 0, 'F4-weight': 0,
   'F1-fmc': 0, 'F2-fmc': 0, 'F3-fmc': 0, 'F4-fmc': 0,
-  'F3-nav': 1, 'F3-mu': 0, 'F3-sigma': 0, 'F3-div': 0, 'F4-nav': 1, 'F4-mu': 0, 'F4-sigma': 0, 'F4-div': 0,
+  'F3-nav': 1, 'F3-mu': 0, 'F3-sigma': 0, 'F3-divy': 0, 'F4-nav': 1, 'F4-mu': 0, 'F4-sigma': 0, 'F4-divy': 0,
   distribution: 'normal', trials: 10000, seed: 42,
 };
 
@@ -48,7 +48,7 @@ const URL_KEYS = {
   wdRegOn: 'wro', wdRegRate: 'wrr', wdRegStart: 'wrs', wdRegEnd: 'wre',
   distribution: 'dist', trials: 'n', seed: 'seed',
 };
-const ASSUMPTION_KEYS = FUND_CODES.flatMap((c) => ['name', 'weight', 'mu', 'sigma', 'div', 'nav', 'fmc'].map((k) => `${c}-${k}`));
+const ASSUMPTION_KEYS = FUND_CODES.flatMap((c) => ['name', 'weight', 'mu', 'sigma', 'divy', 'nav', 'fmc'].map((k) => `${c}-${k}`));
 
 // ---------------------------------------------------------------------------
 // Form <-> defaults <-> URL
@@ -66,14 +66,14 @@ function applyHistoricalAssumptions(resetNav = false) {
     const f = DATA_KEY[code] ? fundData.funds[DATA_KEY[code]] : null;
     if (!f) {
       // Funds #3 and #4: no notebook data. Only an explicit reset clears them.
-      if (resetNav) for (const k of ['nav', 'mu', 'sigma', 'div']) setField(`${code}-${k}`, DEFAULTS[`${code}-${k}`]);
-      $(`${code}-price`).textContent = 'No notebook data for this fund: type its NAV, return, volatility and dividend.';
+      if (resetNav) for (const k of ['nav', 'mu', 'sigma', 'divy']) setField(`${code}-${k}`, DEFAULTS[`${code}-${k}`]);
+      $(`${code}-price`).textContent = 'No notebook data for this fund: type its NAV, return, volatility and dividend %.';
       continue;
     }
     const h = f.horizons[horizon];
     setField(`${code}-mu`, +(h.return * 100).toFixed(2));
     setField(`${code}-sigma`, +(h.vol * 100).toFixed(2));
-    setField(`${code}-div`, f.latestDividend);
+    setField(`${code}-divy`, +((f.latestDividend / f.latestPrice) * 100).toFixed(2)); // dividend per unit / NAV, as a %
     if (resetNav) setField(`${code}-nav`, +f.latestPrice.toFixed(4));
     $(`${code}-price`).textContent = `Notebook data (${f.name}): NAV ${f.latestPrice.toFixed(4)} as of ${fundData.asOf}. Type over any box to change it.`;
   }
@@ -113,7 +113,7 @@ function readForm() {
       weight: clamp(num($(`${code}-weight`), 0), 0, 100) / 100,
       mu: num($(`${code}-mu`), 0) / 100,
       sigma: Math.max(num($(`${code}-sigma`), 0), 0) / 100,
-      dividend: Math.max(num($(`${code}-div`), 0), 0),
+      dividendYield: Math.max(num($(`${code}-divy`), 0), 0) / 100,
       fmc: Math.max(num($(`${code}-fmc`), 0), 0) / 100,
       price: num($(`${code}-nav`), 0) > 0 ? num($(`${code}-nav`), 0) : 1,
     };
@@ -324,7 +324,7 @@ let sensRunKey = null;  // sensKeyOf() of the inputs the current run was started
 // Everything that changes the grid EXCEPT each fund's return and volatility (the grid replaces those).
 function sensKeyOf(inputs) {
   const funds = {};
-  for (const [code, f] of Object.entries(inputs.funds)) funds[code] = { weight: f.weight, dividend: f.dividend, price: f.price, fmc: f.fmc };
+  for (const [code, f] of Object.entries(inputs.funds)) funds[code] = { weight: f.weight, dividendYield: f.dividendYield, price: f.price, fmc: f.fmc };
   return JSON.stringify({
     client: inputs.client, investment: inputs.investment, funds, withdrawals: inputs.withdrawals,
     distribution: inputs.distribution, seed: inputs.seed,

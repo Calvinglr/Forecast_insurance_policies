@@ -217,7 +217,8 @@ export function runForecast(plan, inputs) {
 
       regV[c] = regUnits * navEnd[c];
       othV[c] = othBeg[c] * navEnd[c];
-      cash[c] = (regUnits + othBeg[c]) * f.dividend; // this year's dividends, paid on all units
+      // Dividend % is a yield on the NAV at the start of the year; it is paid on every unit held.
+      cash[c] = (regUnits + othBeg[c]) * f.dividendYield * navBeg[c];
       tavGD[c] = regV[c] + othV[c] + cash[c];
     }
 
