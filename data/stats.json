@@ -1,0 +1,894 @@
+{
+ "AIA_Acorns_of_Asia_Fund": {
+  "id": "F0HKG07048",
+  "as_of": "2026-12-03",
+  "start": "2001-09-30",
+  "1Y": {
+   "ann_return": 0.08517,
+   "ann_vol": 0.14519
+  },
+  "3Y": {
+   "ann_return": 0.11345,
+   "ann_vol": 0.11395
+  },
+  "5Y": {
+   "ann_return": 0.02851,
+   "ann_vol": 0.11208
+  },
+  "10Y": {
+   "ann_return": 0.05765,
+   "ann_vol": 0.10668
+  },
+  "SI": {
+   "ann_return": 0.06265,
+   "ann_vol": 0.12437
+  }
+ },
+ "AIA_Adventurous_Index_Fund": {
+  "id": "F00001N0QL",
+  "as_of": "2026-12-03",
+  "start": "2024-10-04",
+  "1Y": {
+   "ann_return": 0.08713,
+   "ann_vol": 0.12691
+  },
+  "3Y": null,
+  "5Y": null,
+  "10Y": null,
+  "SI": {
+   "ann_return": 0.11318,
+   "ann_vol": 0.12166
+  }
+ },
+ "AIA_Elite_Adventurous_Fund": {
+  "id": "F000013Z2Y",
+  "as_of": "2026-12-03",
+  "start": "2019-07-23",
+  "1Y": {
+   "ann_return": 0.08908,
+   "ann_vol": 0.10611
+  },
+  "3Y": {
+   "ann_return": 0.12857,
+   "ann_vol": 0.10459
+  },
+  "5Y": {
+   "ann_return": 0.04693,
+   "ann_vol": 0.11902
+  },
+  "10Y": null,
+  "SI": {
+   "ann_return": 0.08981,
+   "ann_vol": 0.14471
+  }
+ },
+ "AIA_Elite_Balanced_Fund": {
+  "id": "F000013Z30",
+  "as_of": "2026-12-03",
+  "start": "2019-07-24",
+  "1Y": {
+   "ann_return": 0.04571,
+   "ann_vol": 0.07396
+  },
+  "3Y": {
+   "ann_return": 0.09111,
+   "ann_vol": 0.07544
+  },
+  "5Y": {
+   "ann_return": 0.02262,
+   "ann_vol": 0.08815
+  },
+  "10Y": null,
+  "SI": {
+   "ann_return": 0.05324,
+   "ann_vol": 0.11132
+  }
+ },
+ "AIA_Elite_Conservative_Fund": {
+  "id": "F000013Z32",
+  "as_of": "2026-12-03",
+  "start": "2019-07-31",
+  "1Y": {
+   "ann_return": 0.00511,
+   "ann_vol": 0.04763
+  },
+  "3Y": {
+   "ann_return": 0.05361,
+   "ann_vol": 0.05385
+  },
+  "5Y": {
+   "ann_return": -0.00269,
+   "ann_vol": 0.0664
+  },
+  "10Y": null,
+  "SI": {
+   "ann_return": 0.0228,
+   "ann_vol": 0.0818
+  }
+ },
+ "AIA_Emerging_Markets_Balanced_Fund": {
+  "id": "F0HKG070J3",
+  "as_of": "2026-12-03",
+  "start": "2006-04-11",
+  "1Y": {
+   "ann_return": 0.08268,
+   "ann_vol": 0.15154
+  },
+  "3Y": {
+   "ann_return": 0.1213,
+   "ann_vol": 0.11142
+  },
+  "5Y": {
+   "ann_return": 0.03903,
+   "ann_vol": 0.10894
+  },
+  "10Y": {
+   "ann_return": 0.06391,
+   "ann_vol": 0.10407
+  },
+  "SI": {
+   "ann_return": 0.03414,
+   "ann_vol": 0.1115
+  }
+ },
+ "AIA_Emerging_Markets_Equity_Fund": {
+  "id": "F0HKG070J2",
+  "as_of": "2026-12-03",
+  "start": "2006-04-11",
+  "1Y": {
+   "ann_return": 0.1314,
+   "ann_vol": 0.24889
+  },
+  "3Y": {
+   "ann_return": 0.17176,
+   "ann_vol": 0.18116
+  },
+  "5Y": {
+   "ann_return": 0.04893,
+   "ann_vol": 0.17583
+  },
+  "10Y": {
+   "ann_return": 0.08501,
+   "ann_vol": 0.16994
+  },
+  "SI": {
+   "ann_return": 0.03493,
+   "ann_vol": 0.18907
+  }
+ },
+ "AIA_European_Equity_Fund": {
+  "id": "F0HKG07049",
+  "as_of": "2026-12-03",
+  "start": "2000-12-13",
+  "1Y": {
+   "ann_return": 0.03401,
+   "ann_vol": 0.17502
+  },
+  "3Y": {
+   "ann_return": 0.10715,
+   "ann_vol": 0.1418
+  },
+  "5Y": {
+   "ann_return": 0.06313,
+   "ann_vol": 0.15052
+  },
+  "10Y": {
+   "ann_return": 0.06033,
+   "ann_vol": 0.16496
+  },
+  "SI": {
+   "ann_return": 0.01829,
+   "ann_vol": 0.18699
+  }
+ },
+ "AIA_Global_Adventurous_Income_Fund": {
+  "id": "F00001GUIF",
+  "as_of": "2026-12-03",
+  "start": "2023-10-05",
+  "1Y": {
+   "ann_return": -0.03995,
+   "ann_vol": 0.08537
+  },
+  "3Y": {
+   "ann_return": 0.0072,
+   "ann_vol": 0.08248
+  },
+  "5Y": null,
+  "10Y": null,
+  "SI": {
+   "ann_return": 0.01063,
+   "ann_vol": 0.08177
+  }
+ },
+ "AIA_Global_Balanced_Fund": {
+  "id": "F0HKG0704A",
+  "as_of": "2026-12-03",
+  "start": "2000-12-13",
+  "1Y": {
+   "ann_return": 0.00779,
+   "ann_vol": 0.08821
+  },
+  "3Y": {
+   "ann_return": 0.06917,
+   "ann_vol": 0.08109
+  },
+  "5Y": {
+   "ann_return": 0.01964,
+   "ann_vol": 0.09007
+  },
+  "10Y": {
+   "ann_return": 0.04471,
+   "ann_vol": 0.09209
+  },
+  "SI": {
+   "ann_return": 0.02793,
+   "ann_vol": 0.09476
+  }
+ },
+ "AIA_Global_Bond_Fund": {
+  "id": "F0HKG0704B",
+  "as_of": "2026-12-03",
+  "start": "2000-03-21",
+  "1Y": {
+   "ann_return": -0.03616,
+   "ann_vol": 0.03808
+  },
+  "3Y": {
+   "ann_return": -0.00029,
+   "ann_vol": 0.04498
+  },
+  "5Y": {
+   "ann_return": -0.03407,
+   "ann_vol": 0.05815
+  },
+  "10Y": {
+   "ann_return": -0.00334,
+   "ann_vol": 0.04861
+  },
+  "SI": {
+   "ann_return": 0.00708,
+   "ann_vol": 0.05441
+  }
+ },
+ "AIA_Global_Dynamic_Income_Fund": {
+  "id": "F000015MO6",
+  "as_of": "2026-12-03",
+  "start": "2020-09-08",
+  "1Y": {
+   "ann_return": -0.04286,
+   "ann_vol": 0.05755
+  },
+  "3Y": {
+   "ann_return": 0.01578,
+   "ann_vol": 0.0596
+  },
+  "5Y": {
+   "ann_return": -0.03074,
+   "ann_vol": 0.07176
+  },
+  "10Y": null,
+  "SI": {
+   "ann_return": -0.01781,
+   "ann_vol": 0.06916
+  }
+ },
+ "AIA_Global_Equity_Fund": {
+  "id": "F0HKG0704C",
+  "as_of": "2026-12-03",
+  "start": "2000-03-21",
+  "1Y": {
+   "ann_return": 0.00439,
+   "ann_vol": 0.1466
+  },
+  "3Y": {
+   "ann_return": 0.12927,
+   "ann_vol": 0.14132
+  },
+  "5Y": {
+   "ann_return": 0.07439,
+   "ann_vol": 0.15374
+  },
+  "10Y": {
+   "ann_return": 0.10531,
+   "ann_vol": 0.16164
+  },
+  "SI": {
+   "ann_return": 0.04057,
+   "ann_vol": 0.16522
+  }
+ },
+ "AIA_Global_Property_Returns_Fund": {
+  "id": "F00000POOB",
+  "as_of": "2026-12-03",
+  "start": "2013-04-02",
+  "1Y": {
+   "ann_return": 0.0759,
+   "ann_vol": 0.11922
+  },
+  "3Y": {
+   "ann_return": 0.06205,
+   "ann_vol": 0.12254
+  },
+  "5Y": {
+   "ann_return": -0.01792,
+   "ann_vol": 0.14539
+  },
+  "10Y": {
+   "ann_return": 0.03836,
+   "ann_vol": 0.18394
+  },
+  "SI": {
+   "ann_return": 0.03967,
+   "ann_vol": 0.16942
+  }
+ },
+ "AIA_Global_Technology_Fund": {
+  "id": "F0HKG0704D",
+  "as_of": "2026-12-03",
+  "start": "2000-12-13",
+  "1Y": {
+   "ann_return": 0.10763,
+   "ann_vol": 0.29883
+  },
+  "3Y": {
+   "ann_return": 0.20063,
+   "ann_vol": 0.26447
+  },
+  "5Y": {
+   "ann_return": 0.06638,
+   "ann_vol": 0.27855
+  },
+  "10Y": {
+   "ann_return": 0.17627,
+   "ann_vol": 0.24356
+  },
+  "SI": {
+   "ann_return": 0.0751,
+   "ann_vol": 0.24102
+  }
+ },
+ "AIA_Greater_China_Balanced_Fund": {
+  "id": "F0HKG0704E",
+  "as_of": "2026-12-03",
+  "start": "2003-02-07",
+  "1Y": {
+   "ann_return": -0.01969,
+   "ann_vol": 0.10531
+  },
+  "3Y": {
+   "ann_return": 0.07949,
+   "ann_vol": 0.11902
+  },
+  "5Y": {
+   "ann_return": -0.00691,
+   "ann_vol": 0.12868
+  },
+  "10Y": {
+   "ann_return": 0.04092,
+   "ann_vol": 0.1201
+  },
+  "SI": {
+   "ann_return": 0.05352,
+   "ann_vol": 0.1225
+  }
+ },
+ "AIA_Greater_China_Equity_Fund": {
+  "id": "F0HKG0704F",
+  "as_of": "2026-12-03",
+  "start": "2003-02-07",
+  "1Y": {
+   "ann_return": -0.02992,
+   "ann_vol": 0.16999
+  },
+  "3Y": {
+   "ann_return": 0.10431,
+   "ann_vol": 0.19488
+  },
+  "5Y": {
+   "ann_return": -0.02613,
+   "ann_vol": 0.20815
+  },
+  "10Y": {
+   "ann_return": 0.0481,
+   "ann_vol": 0.19483
+  },
+  "SI": {
+   "ann_return": 0.06627,
+   "ann_vol": 0.19463
+  }
+ },
+ "AIA_Growth_Fund": {
+  "id": "F0HKG0704G",
+  "as_of": "2026-12-03",
+  "start": "1995-10-06",
+  "1Y": {
+   "ann_return": 0.01576,
+   "ann_vol": 0.1037
+  },
+  "3Y": {
+   "ann_return": 0.16363,
+   "ann_vol": 0.10727
+  },
+  "5Y": {
+   "ann_return": 0.05473,
+   "ann_vol": 0.11667
+  },
+  "10Y": {
+   "ann_return": 0.05105,
+   "ann_vol": 0.11456
+  },
+  "SI": {
+   "ann_return": 0.04611,
+   "ann_vol": 0.14683
+  }
+ },
+ "AIA_India_Balanced_Fund": {
+  "id": "F0HKG070AE",
+  "as_of": "2026-12-03",
+  "start": "2005-09-09",
+  "1Y": {
+   "ann_return": -0.00777,
+   "ann_vol": 0.12284
+  },
+  "3Y": {
+   "ann_return": 0.03202,
+   "ann_vol": 0.10053
+  },
+  "5Y": {
+   "ann_return": 0.00515,
+   "ann_vol": 0.09582
+  },
+  "10Y": {
+   "ann_return": 0.04343,
+   "ann_vol": 0.09575
+  },
+  "SI": {
+   "ann_return": 0.05013,
+   "ann_vol": 0.11533
+  }
+ },
+ "AIA_India_Equity_Fund": {
+  "id": "F0HKG070AF",
+  "as_of": "2026-12-03",
+  "start": "2005-09-09",
+  "1Y": {
+   "ann_return": -0.03984,
+   "ann_vol": 0.16739
+  },
+  "3Y": {
+   "ann_return": 0.00291,
+   "ann_vol": 0.14412
+  },
+  "5Y": {
+   "ann_return": 0.00481,
+   "ann_vol": 0.13976
+  },
+  "10Y": {
+   "ann_return": 0.04931,
+   "ann_vol": 0.14793
+  },
+  "SI": {
+   "ann_return": 0.0785,
+   "ann_vol": 0.18366
+  }
+ },
+ "AIA_India_Opportunities_Fund": {
+  "id": "F0HKG070AG",
+  "as_of": "2026-12-03",
+  "start": "2005-12-07",
+  "1Y": {
+   "ann_return": -0.00646,
+   "ann_vol": 0.19046
+  },
+  "3Y": {
+   "ann_return": 0.02744,
+   "ann_vol": 0.15983
+  },
+  "5Y": {
+   "ann_return": -0.00373,
+   "ann_vol": 0.15267
+  },
+  "10Y": {
+   "ann_return": 0.05342,
+   "ann_vol": 0.15541
+  },
+  "SI": {
+   "ann_return": 0.06009,
+   "ann_vol": 0.18696
+  }
+ },
+ "AIA_International_Health_Care_Fund": {
+  "id": "F0HKG0704H",
+  "as_of": "2026-12-03",
+  "start": "2001-03-13",
+  "1Y": {
+   "ann_return": 0.14115,
+   "ann_vol": 0.16731
+  },
+  "3Y": {
+   "ann_return": 0.07063,
+   "ann_vol": 0.14872
+  },
+  "5Y": {
+   "ann_return": 0.04042,
+   "ann_vol": 0.15121
+  },
+  "10Y": {
+   "ann_return": 0.09648,
+   "ann_vol": 0.15312
+  },
+  "SI": {
+   "ann_return": 0.05513,
+   "ann_vol": 0.15445
+  }
+ },
+ "AIA_Japan_Balanced_Fund": {
+  "id": "F0HKG070IR",
+  "as_of": "2026-12-03",
+  "start": "2006-03-09",
+  "1Y": {
+   "ann_return": 0.09661,
+   "ann_vol": 0.1229
+  },
+  "3Y": {
+   "ann_return": 0.14167,
+   "ann_vol": 0.10871
+  },
+  "5Y": {
+   "ann_return": 0.07502,
+   "ann_vol": 0.10315
+  },
+  "10Y": {
+   "ann_return": 0.06564,
+   "ann_vol": 0.10161
+  },
+  "SI": {
+   "ann_return": 0.0348,
+   "ann_vol": 0.09743
+  }
+ },
+ "AIA_Japan_Equity_Fund": {
+  "id": "F0HKG070IS",
+  "as_of": "2026-12-03",
+  "start": "2006-03-09",
+  "1Y": {
+   "ann_return": 0.15907,
+   "ann_vol": 0.20282
+  },
+  "3Y": {
+   "ann_return": 0.20698,
+   "ann_vol": 0.17763
+  },
+  "5Y": {
+   "ann_return": 0.10996,
+   "ann_vol": 0.16709
+  },
+  "10Y": {
+   "ann_return": 0.09197,
+   "ann_vol": 0.16698
+  },
+  "SI": {
+   "ann_return": 0.0181,
+   "ann_vol": 0.16943
+  }
+ },
+ "AIA_Multi_Select_30": {
+  "id": "F00000277E",
+  "as_of": "2026-12-03",
+  "start": "2008-07-08",
+  "1Y": {
+   "ann_return": -0.01596,
+   "ann_vol": 0.05678
+  },
+  "3Y": {
+   "ann_return": 0.03416,
+   "ann_vol": 0.04846
+  },
+  "5Y": {
+   "ann_return": -0.00494,
+   "ann_vol": 0.05449
+  },
+  "10Y": {
+   "ann_return": 0.0167,
+   "ann_vol": 0.05204
+  },
+  "SI": {
+   "ann_return": 0.01673,
+   "ann_vol": 0.05162
+  }
+ },
+ "AIA_Multi_Select_50": {
+  "id": "F00000277F",
+  "as_of": "2026-12-03",
+  "start": "2008-07-08",
+  "1Y": {
+   "ann_return": 0.04782,
+   "ann_vol": 0.09192
+  },
+  "3Y": {
+   "ann_return": 0.08972,
+   "ann_vol": 0.0733
+  },
+  "5Y": {
+   "ann_return": 0.03156,
+   "ann_vol": 0.07447
+  },
+  "10Y": {
+   "ann_return": 0.0497,
+   "ann_vol": 0.07562
+  },
+  "SI": {
+   "ann_return": 0.04186,
+   "ann_vol": 0.08171
+  }
+ },
+ "AIA_Multi_Select_70": {
+  "id": "F00000277G",
+  "as_of": "2026-12-03",
+  "start": "2008-07-08",
+  "1Y": {
+   "ann_return": 0.07629,
+   "ann_vol": 0.13003
+  },
+  "3Y": {
+   "ann_return": 0.11516,
+   "ann_vol": 0.10271
+  },
+  "5Y": {
+   "ann_return": 0.03976,
+   "ann_vol": 0.1007
+  },
+  "10Y": {
+   "ann_return": 0.06287,
+   "ann_vol": 0.10387
+  },
+  "SI": {
+   "ann_return": 0.04872,
+   "ann_vol": 0.11153
+  }
+ },
+ "AIA_Portfolio_100": {
+  "id": "F0HKG0704I",
+  "as_of": "2026-12-03",
+  "start": "2002-04-05",
+  "1Y": {
+   "ann_return": 0.07321,
+   "ann_vol": 0.13476
+  },
+  "3Y": {
+   "ann_return": 0.16262,
+   "ann_vol": 0.12759
+  },
+  "5Y": {
+   "ann_return": 0.10633,
+   "ann_vol": 0.129
+  },
+  "10Y": {
+   "ann_return": 0.09429,
+   "ann_vol": 0.13407
+  },
+  "SI": {
+   "ann_return": 0.04255,
+   "ann_vol": 0.14128
+  }
+ },
+ "AIA_Portfolio_30": {
+  "id": "F0HKG0704J",
+  "as_of": "2026-12-03",
+  "start": "2002-04-05",
+  "1Y": {
+   "ann_return": 0.02159,
+   "ann_vol": 0.06538
+  },
+  "3Y": {
+   "ann_return": 0.06408,
+   "ann_vol": 0.05655
+  },
+  "5Y": {
+   "ann_return": 0.01583,
+   "ann_vol": 0.0575
+  },
+  "10Y": {
+   "ann_return": 0.03928,
+   "ann_vol": 0.05601
+  },
+  "SI": {
+   "ann_return": 0.03511,
+   "ann_vol": 0.05136
+  }
+ },
+ "AIA_Portfolio_50": {
+  "id": "F0HKG0704K",
+  "as_of": "2026-12-03",
+  "start": "2002-04-05",
+  "1Y": {
+   "ann_return": 0.03094,
+   "ann_vol": 0.09078
+  },
+  "3Y": {
+   "ann_return": 0.08475,
+   "ann_vol": 0.07813
+  },
+  "5Y": {
+   "ann_return": 0.02926,
+   "ann_vol": 0.07735
+  },
+  "10Y": {
+   "ann_return": 0.05357,
+   "ann_vol": 0.0774
+  },
+  "SI": {
+   "ann_return": 0.03652,
+   "ann_vol": 0.07239
+  }
+ },
+ "AIA_Portfolio_70": {
+  "id": "F0HKG0704L",
+  "as_of": "2026-12-03",
+  "start": "2002-04-05",
+  "1Y": {
+   "ann_return": 0.04363,
+   "ann_vol": 0.11384
+  },
+  "3Y": {
+   "ann_return": 0.11236,
+   "ann_vol": 0.09897
+  },
+  "5Y": {
+   "ann_return": 0.0488,
+   "ann_vol": 0.09834
+  },
+  "10Y": {
+   "ann_return": 0.07286,
+   "ann_vol": 0.10051
+  },
+  "SI": {
+   "ann_return": 0.04181,
+   "ann_vol": 0.09832
+  }
+ },
+ "AIA_Regional_Equity_Fund": {
+  "id": "F0HKG0704M",
+  "as_of": "2026-12-03",
+  "start": "1997-09-12",
+  "1Y": {
+   "ann_return": 0.13605,
+   "ann_vol": 0.1908
+  },
+  "3Y": {
+   "ann_return": 0.14387,
+   "ann_vol": 0.16664
+  },
+  "5Y": {
+   "ann_return": 0.02761,
+   "ann_vol": 0.16591
+  },
+  "10Y": {
+   "ann_return": 0.06313,
+   "ann_vol": 0.16087
+  },
+  "SI": {
+   "ann_return": 0.08185,
+   "ann_vol": 0.20897
+  }
+ },
+ "AIA_Regional_Fixed_Income_Fund": {
+  "id": "F0HKG0704N",
+  "as_of": "2026-12-03",
+  "start": "1997-09-12",
+  "1Y": {
+   "ann_return": -0.00599,
+   "ann_vol": 0.04155
+  },
+  "3Y": {
+   "ann_return": 0.04066,
+   "ann_vol": 0.0371
+  },
+  "5Y": {
+   "ann_return": 0.01905,
+   "ann_vol": 0.03712
+  },
+  "10Y": {
+   "ann_return": 0.02662,
+   "ann_vol": 0.03213
+  },
+  "SI": {
+   "ann_return": 0.03579,
+   "ann_vol": 0.03174
+  }
+ },
+ "AIA_S": {
+  "id": "Money_Market_Fund__F0HKG0704T",
+  "as_of": "2026-12-03",
+  "start": "1999-06-22",
+  "1Y": {
+   "ann_return": 0.01058,
+   "ann_vol": 0.00255
+  },
+  "3Y": {
+   "ann_return": 0.02185,
+   "ann_vol": 0.00308
+  },
+  "5Y": {
+   "ann_return": 0.02289,
+   "ann_vol": 0.00312
+  },
+  "10Y": {
+   "ann_return": 0.01559,
+   "ann_vol": 0.00318
+  },
+  "SI": {
+   "ann_return": 0.00984,
+   "ann_vol": 0.00316
+  }
+ },
+ "AIA_Shariah_Global_Diversified_Fund": {
+  "id": "F00001DTXD",
+  "as_of": "2026-12-03",
+  "start": "2022-06-07",
+  "1Y": {
+   "ann_return": 0.05259,
+   "ann_vol": 0.13361
+  },
+  "3Y": {
+   "ann_return": 0.07848,
+   "ann_vol": 0.11286
+  },
+  "5Y": null,
+  "10Y": null,
+  "SI": {
+   "ann_return": 0.06771,
+   "ann_vol": 0.10567
+  }
+ },
+ "AIA_Sustainable_Multi-Thematic_Fund": {
+  "id": "F000000JPM",
+  "as_of": "2026-12-03",
+  "start": "2007-02-01",
+  "1Y": {
+   "ann_return": 0.0991,
+   "ann_vol": 0.15085
+  },
+  "3Y": {
+   "ann_return": 0.11272,
+   "ann_vol": 0.14331
+  },
+  "5Y": {
+   "ann_return": 0.12098,
+   "ann_vol": 0.1797
+  },
+  "10Y": {
+   "ann_return": 0.07472,
+   "ann_vol": 0.21295
+  },
+  "SI": {
+   "ann_return": 0.01803,
+   "ann_vol": 0.26836
+  }
+ },
+ "AIA_US_Equity_Fund": {
+  "id": "F0HKG0704U",
+  "as_of": "2026-12-03",
+  "start": "2000-03-21",
+  "1Y": {
+   "ann_return": 0.05286,
+   "ann_vol": 0.15618
+  },
+  "3Y": {
+   "ann_return": 0.15229,
+   "ann_vol": 0.15152
+  },
+  "5Y": {
+   "ann_return": 0.0904,
+   "ann_vol": 0.15839
+  },
+  "10Y": {
+   "ann_return": 0.111,
+   "ann_vol": 0.16573
+  },
+  "SI": {
+   "ann_return": 0.03829,
+   "ann_vol": 0.17287
+  }
+ }
+}
