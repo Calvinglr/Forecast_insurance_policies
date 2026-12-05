@@ -196,6 +196,8 @@
         <p id="surrender-note" class="hint chart-note"></p>
         <div class="chart" id="chart-fees"></div>
         <div class="chart" id="chart-breakdown"></div>
+        <div class="chart" id="chart-cumulative"></div>
+        <p id="cumulative-note" class="hint chart-note"></p>
       </div>
 
       <h2>Sensitivity analysis: return vs risk</h2>
@@ -273,6 +275,7 @@
           <li><strong>Surrender value</strong> = account value − full-surrender charge × regular-premium value, using the plan's charge for that policy year (section 5.5 of the product summary). The notebook defines the charge but never charts it, so this is new.</li>
           <li><strong>Withdrawal analysis.</strong> The notebook has no rate-based withdrawals, so this is a new rule: from the start year of your regular withdrawal (or the year after "Reinvest dividends through year" if you haven't ticked one), you withdraw (rate × account value on that day) every year as a fixed dollar amount, with no inflation increase. While it is active, dividends are reinvested rather than paid out. Your dividend and one-off settings still apply. Withdrawals come from this year's dividends first, then reinvested-dividend units, then regular units. "Depleted" means the account can no longer pay the withdrawal and charges, or a withdrawal would leave less than the policy's $10,000 minimum (product summary 6.4). The $1,000 minimum withdrawal is not enforced.</li>
           <li><strong>Regular vs reinvested-dividend units.</strong> Following the product summary, the supplementary charge, performance bonus and full-surrender charge apply only to units bought with premiums and bonuses. Reinvested dividends and top-ups sit in a separate pool without those charges, and withdrawing dividends carries no partial-withdrawal charge. Charges are taken from both pools pro rata.</li>
+          <li><strong>Fees, bonuses and dividends in the cards and charts.</strong> "Fees & charges" = supplementary charge + benefit charge (as in the notebook). Partial-withdrawal charges and each fund's management charge (already inside its NAV growth) are not included. "Bonuses (benefits)" = welcome + investment + performance bonuses credited to the account. "Dividends received" = all dividends credited, whether paid out or reinvested. Cards show the median trial's total, with the 5th–95th range; cumulative lines are also medians across trials.</li>
           <li><strong>Top-ups.</strong> If a year's charges exceed the account value, a real policy would lapse (product summary 7.5). The model instead adds a top-up to cover them and carries on. "Trials where the policy would lapse" counts trials where that happens at least once.</li>
           <li><strong>Calculation end age.</strong> The forecast runs from the entry age to the age you choose (maximum 100), counting the end age as the last policy year. The benefit-charge table stops at age 99, so age 100 uses the age-99 rate.</li>
           <li><strong>Not modelled:</strong> premium holiday, voluntary top-ups, surrender, and switching funds.</li>
