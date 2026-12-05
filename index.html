@@ -86,6 +86,11 @@
         <div class="fund" id="fund-F1">
           <h3>Fund #1</h3>
           <label>Fund name <input id="F1-name" type="text" maxlength="30"></label>
+          <div class="two stats-row" id="F1-stats-row" hidden>
+            <label>Load history from fund list <select id="F1-pick"></select></label>
+            <label>History window <select id="F1-win"></select></label>
+          </div>
+          <p class="hint" id="F1-statshint"></p>
           <div class="two">
             <label>Weight % <input id="F1-weight" type="number" min="0" max="100" step="5"></label>
             <label>Latest NAV <input id="F1-nav" type="number" step="0.0001" min="0.0001"></label>
@@ -97,11 +102,15 @@
           </div>
           <label>Annual fund management charge % <input id="F1-fmc" type="number" step="0.01" min="0"></label>
           <p class="hint" id="F1-growth"></p>
-          <p class="hint" id="F1-price"></p>
         </div>
         <div class="fund" id="fund-F2">
           <h3>Fund #2</h3>
           <label>Fund name <input id="F2-name" type="text" maxlength="30"></label>
+          <div class="two stats-row" id="F2-stats-row" hidden>
+            <label>Load history from fund list <select id="F2-pick"></select></label>
+            <label>History window <select id="F2-win"></select></label>
+          </div>
+          <p class="hint" id="F2-statshint"></p>
           <div class="two">
             <label>Weight % <input id="F2-weight" type="number" min="0" max="100" step="5"></label>
             <label>Latest NAV <input id="F2-nav" type="number" step="0.0001" min="0.0001"></label>
@@ -113,11 +122,15 @@
           </div>
           <label>Annual fund management charge % <input id="F2-fmc" type="number" step="0.01" min="0"></label>
           <p class="hint" id="F2-growth"></p>
-          <p class="hint" id="F2-price"></p>
         </div>
         <div class="fund" id="fund-F3">
           <h3>Fund #3</h3>
           <label>Fund name <input id="F3-name" type="text" maxlength="30"></label>
+          <div class="two stats-row" id="F3-stats-row" hidden>
+            <label>Load history from fund list <select id="F3-pick"></select></label>
+            <label>History window <select id="F3-win"></select></label>
+          </div>
+          <p class="hint" id="F3-statshint"></p>
           <div class="two">
             <label>Weight % <input id="F3-weight" type="number" min="0" max="100" step="5"></label>
             <label>Latest NAV <input id="F3-nav" type="number" step="0.0001" min="0.0001"></label>
@@ -129,11 +142,15 @@
           </div>
           <label>Annual fund management charge % <input id="F3-fmc" type="number" step="0.01" min="0"></label>
           <p class="hint" id="F3-growth"></p>
-          <p class="hint" id="F3-price"></p>
         </div>
         <div class="fund" id="fund-F4">
           <h3>Fund #4</h3>
           <label>Fund name <input id="F4-name" type="text" maxlength="30"></label>
+          <div class="two stats-row" id="F4-stats-row" hidden>
+            <label>Load history from fund list <select id="F4-pick"></select></label>
+            <label>History window <select id="F4-win"></select></label>
+          </div>
+          <p class="hint" id="F4-statshint"></p>
           <div class="two">
             <label>Weight % <input id="F4-weight" type="number" min="0" max="100" step="5"></label>
             <label>Latest NAV <input id="F4-nav" type="number" step="0.0001" min="0.0001"></label>
@@ -145,10 +162,9 @@
           </div>
           <label>Annual fund management charge % <input id="F4-fmc" type="number" step="0.01" min="0"></label>
           <p class="hint" id="F4-growth"></p>
-          <p class="hint" id="F4-price"></p>
         </div>
         <p id="weight-total" class="msg"></p>
-        <button id="reset-assumptions" type="button" class="link">Reset return / volatility / dividend / NAV to notebook data</button>
+        <button id="reset-assumptions" type="button" class="link">Reset NAV / return / volatility / dividend / charge to placeholders</button>
       </section>
 
       <section>
@@ -279,8 +295,8 @@
           <li><strong>Top-ups.</strong> If a year's charges exceed the account value, a real policy would lapse (product summary 7.5). The model instead adds a top-up to cover them and carries on. "Trials where the policy would lapse" counts trials where that happens at least once.</li>
           <li><strong>Calculation end age.</strong> The forecast runs from the entry age to the age you choose (maximum 100), counting the end age as the last policy year. The benefit-charge table stops at age 99, so age 100 uses the age-99 rate.</li>
           <li><strong>Not modelled:</strong> premium holiday, voluntary top-ups, surrender, and switching funds.</li>
-          <li><strong>Fund data</strong> is a snapshot (see <code>data/funds.json</code>). Dividends are a yearly % of the NAV at the start of each year, paid on every unit held.</li>
-          <li><strong>Fund management charge.</strong> Each fund has an annual charge, taken out of its NAV growth: NAV growth = return − charge (for example 8% − 1.45% = 6.55%). It starts at 0% because the notebook data has no charge, so enter the figure from the fund fact sheet, and leave the return as the gross figure if the fact sheet return is before charges. If your historical return is already net of the charge, leave the charge at 0%. In the sensitivity table the return axis is the return before this charge.</li>
+          <li><strong>Fund data.</strong> Every fund starts with placeholder numbers (NAV 1, 5% return, 10% volatility), so enter your own or load a fund's history from the list (<code>data/fund_stats.json</code>, if you have uploaded it). Dividends are a yearly % of the NAV at the start of each year, paid on every unit held.</li>
+          <li><strong>Fund management charge.</strong> Each fund has an annual charge, taken out of its NAV growth: NAV growth = return − charge (for example 8% − 1.45% = 6.55%). It starts at 0%, so enter the figure from the fund fact sheet, and leave the return as the gross figure if the fact sheet return is before charges. If your historical return is already net of the charge, leave the charge at 0%. In the sensitivity table the return axis is the return before this charge.</li>
           <li><strong>Random numbers</strong> come from a seeded JavaScript generator, so the same seed gives different paths than numpy would.</li>
         </ul>
       </details>

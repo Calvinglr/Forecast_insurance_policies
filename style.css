@@ -214,3 +214,6 @@ table.sens td { border-radius: 6px; font-weight: 600; font-size: 13px; }
 
 .card .s { font-size: 11px; color: var(--muted); margin-top: 2px; }
 .card.warn .s { color: var(--warn-text); }
+
+.stats-row[hidden] { display: none; }
+.fund select { background: var(--surface); }
