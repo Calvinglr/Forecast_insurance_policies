@@ -21,9 +21,16 @@ export function adminChargeRate(plan, entryAge) {
   return bands[bands.length - 1][2];
 }
 
-// Insurance risk charge per $1,000 of sum at risk. The table stops at age 69, so older ages use age 69's rate.
+// Insurance risk charge per $1,000 of sum at risk (annual rate), from the contract's schedule (ages 0-123).
 export function ircRatePer1000(plan, gender, smoker, attainedAge) {
   const table = plan.ircPer1000[`${gender}|${smoker ? 'Smoker' : 'NonSmoker'}`];
+  return table[Math.min(Math.max(attainedAge, 0), table.length - 1)];
+}
+
+// TPD rider charge per $1,000 of sum at risk (annual rate); the rider ends at age 70, so no charge from then.
+export function tpdRatePer1000(plan, gender, smoker, attainedAge) {
+  if (attainedAge >= plan.tpdEndAge) return 0;
+  const table = plan.tpdPer1000[`${gender}|${smoker ? 'Smoker' : 'NonSmoker'}`];
   return table[Math.min(Math.max(attainedAge, 0), table.length - 1)];
 }
 
@@ -50,7 +57,7 @@ export function validateInvestment(plan, client, investment) {
 
 // inputs = {
 //   client:     { entryAge, gender, smoker },                  // smoker: true | false
-//   investment: { annualPremium, premiumType: 'Regular' | 'Single', premiumPaymentYears, insuredAmount,
+//   investment: { annualPremium, premiumType: 'Regular' | 'Single', premiumPaymentYears, insuredAmount, tpdRider,
 //                 projectionYears, yearsToReinvest },
 //   funds, shocks, distribution, withdrawals                    // exactly as in awv.js
 // }
@@ -172,9 +179,14 @@ export function runForecast(plan, inputs) {
     const freeLegacyCover = policyYear <= plan.freeLegacyYears;
     const sumAtRisk = Math.max(currentInsured - tavBeforeFees, 0);
     const ircMonths = plan.ircRateBasis === 'monthly' ? 12 : 1;
-    const ircCharge = freeLegacyCover
+    const basicIrc = freeLegacyCover
       ? 0
       : (ircRatePer1000(plan, client.gender, client.smoker, age) / 1000) * sumAtRisk * ircMonths;
+    // TPD rider (optional): its charge is added on top of the basic IRC, on the same sum at risk.
+    const tpdCharge = investment.tpdRider
+      ? (tpdRatePer1000(plan, client.gender, client.smoker, age) / 1000) * sumAtRisk * ircMonths
+      : 0;
+    const ircCharge = basicIrc + tpdCharge;
     const deducted = adminCharge + ircCharge; // taken from units; the premium charge was taken up front
     const totalFees = deducted + premiumChargeAmt;
 
@@ -214,7 +226,8 @@ export function runForecast(plan, inputs) {
       decision, withdrawal, monthlyIncome,
       partialWithdrawalCharge: pwCharge,
       supplementaryCharge: adminCharge,   // shown as "Admin charge"
-      benefitCharge: ircCharge,           // shown as "Insurance risk charge"
+      benefitCharge: ircCharge,           // shown as "Insurance risk charge" (basic IRC + TPD rider)
+      tpdCharge,
       totalFees,
       dividends: totalDiv,
       fundSufficient, topupRequired, withdrawalBlocked,

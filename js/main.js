@@ -36,7 +36,7 @@ let fundStats = null; // data/fund_stats.json: return and volatility history for
 // Starting values: these mirror the notebook (cells 2, 4, 13).
 const DEFAULTS = {
   age: 57, gender: 'Male',
-  product: 'awv', smoker: '0', premiumType: 'Regular', insuredAmount: 500000,
+  product: 'awv', smoker: '0', premiumType: 'Regular', insuredAmount: 500000, tpdRider: false,
   premium: 10000, frequency: 'Annual',
   premiumYears: 8, endAge: 100, reinvestYears: 10,
   wdDivOn: true, wdAdhocYear: 11, wdAdhocAmt: 20000, wdRegRate: 4, wdRegStart: 11,
@@ -64,7 +64,7 @@ const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
 // Form field id -> short key used to save/restore a scenario in the page address.
 const URL_KEYS = {
-  product: 'prod', smoker: 'smk', premiumType: 'ptype', insuredAmount: 'ia',
+  product: 'prod', tpdRider: 'tpd', smoker: 'smk', premiumType: 'ptype', insuredAmount: 'ia',
   age: 'age', gender: 'sex', premium: 'prem', frequency: 'freq', premiumYears: 'py',
   endAge: 'end', reinvestYears: 'ry',
   wdDivOn: 'wdv', wdDivEnd: 'wde', wdAdhocOn: 'wao', wdAdhocYear: 'way', wdAdhocAmt: 'waa',
@@ -213,6 +213,7 @@ function readForm() {
       premiumPaymentYears: clamp(Math.round(num($('premiumYears'), 8)), PRODUCTS[product].years.min, PRODUCTS[product].years.max),
       premiumType: product === 'pwe2' ? $('premiumType').value : 'Regular',
       insuredAmount: Math.max(num($('insuredAmount'), DEFAULTS.insuredAmount), 0),
+      tpdRider: product === 'pwe2' && $('tpdRider').checked,
       projectionYears,
       yearsToReinvest,
     },
@@ -291,6 +292,7 @@ function renderTable(rows, inputs) {
     ['Withdrawal charge', m((r) => r.partialWithdrawalCharge)],
     [pw ? 'Admin charge' : 'Supplementary charge', m((r) => r.supplementaryCharge)],
     [pw ? 'Insurance risk charge' : 'Benefit charge', m((r) => r.benefitCharge)],
+    ...(pw && inputs.investment.tpdRider ? [['of which TPD rider', m((r) => r.tpdCharge)]] : []),
     ['Total fees & charges', m((r) => r.totalFees)],
     ...(pw ? [['No Lapse Privilege', (r) => (r.noLapseActive ? 'In force' : 'Not in force'), 'txt']] : []),
     ['Top-up required', m((r) => r.topupRequired)],
