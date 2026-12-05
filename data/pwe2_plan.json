@@ -85,7 +85,7 @@
   ]
  },
  "freeLegacyYears": 3,
- "ircRateBasis": "monthly",
+ "ircRateBasis": "annual",
  "ircPer1000": {
   "Male|NonSmoker": [
    0.07,
@@ -376,7 +376,7 @@
    3.42
   ]
  },
- "ircTableSource": "Appendix A (the Total and Permanent Disability rider table). The summary's section 6.6 says death-cover IRC rates are in the policy illustration; replace this table with those rates if they differ.",
+ "ircTableSource": "Appendix A of the product summary, read as an annual rate per $1,000 of sum at risk (monthly IRC = annual IRC / 12). The summary's section 6.6 says death-cover rates are in the policy illustration; replace this table with those if they differ.",
  "fullSurrenderCharge": {
   "regular": [
    0.5,
