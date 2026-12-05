@@ -310,6 +310,7 @@ export function runForecast(plan, inputs) {
       supplementaryCharge: suppCharge,
       benefitCharge: benCharge,
       totalFees,
+      dividends: totalDiv, // all dividends credited this year (paid out or reinvested)
       fundSufficient, topupRequired, withdrawalBlocked,
       regularValue: regularValueEnd,
       unitsEnd: Object.fromEntries(codes.map((c) => [c, regEnd[c] + oth[c]])),
@@ -334,6 +335,8 @@ export function summarise(rows) {
     premiumsPaid: sum('contribution'),
     withdrawals: sum('withdrawal'),
     fees: sum('totalFees'),
+    dividends: sum('dividends'),
+    bonuses: sum('welcomeBonus') + sum('investmentBonus') + sum('performanceBonus'),
     topups: sum('topupRequired'),
     firstTopupYear: (rows.find((r) => !r.fundSufficient) || {}).policyYear ?? null,
   };

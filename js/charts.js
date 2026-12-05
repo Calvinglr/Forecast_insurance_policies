@@ -8,6 +8,8 @@ const RED = 'rgb(214,39,40)';
 const RED_FILL = 'rgba(214,39,40,0.22)';
 const ORANGE = 'rgb(255,127,14)';
 const GREEN = 'rgb(44,160,44)';
+const PURPLE = 'rgb(148,103,189)';
+const TEAL = 'rgb(23,190,207)';
 
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 // The hover toolbar covers the title on phones, so hide it on narrow screens.
@@ -88,7 +90,7 @@ export function drawHistogram(el, res) {
 }
 
 // A median line with a shaded 5th-95th percentile band (used for value and fees).
-function drawBand(el, { ages, p5, med, p95, color, fill, title, yTitle, medName, label }) {
+function drawBand(el, { ages, p5, med, p95, color, fill, title, yTitle, medName, label, extra = [] }) {
   const layout = baseLayout(title, 'Age', yTitle);
   layout.hovermode = 'x unified';
   const labels = useAgeLabels(layout, ages);
@@ -105,6 +107,7 @@ function drawBand(el, { ages, p5, med, p95, color, fill, title, yTitle, medName,
       hovertemplate:
         `5th: $%{customdata[0]:,.0f}<br>${label}: $%{y:,.0f}<br>95th: $%{customdata[1]:,.0f}<extra></extra>`,
     },
+    ...extra.map((t) => ({ type: 'scatter', mode: 'lines', x: labels, ...t })),
   ], layout, config());
 }
 
@@ -118,30 +121,56 @@ export function drawValueBand(el, res) {
   });
 }
 
-// 3. Total fees and charges per policy year.
+// 3. Total fees and charges per policy year, against the bonuses (benefits) received that year.
 export function drawFeeBand(el, res) {
   drawBand(el, {
     ages: res.ages, p5: res.feeP5, med: res.feeMed, p95: res.feeP95,
-    color: RED, fill: RED_FILL, medName: 'Median fees', label: 'Median',
-    title: 'Fees & charges per policy year',
-    yTitle: 'Fees & charges per year',
+    color: RED, fill: RED_FILL, medName: 'Median fees', label: 'Median fees',
+    title: 'Fees & charges vs bonuses per policy year',
+    yTitle: 'Per policy year',
+    extra: [{
+      y: res.bonusMed, name: 'Median bonuses received',
+      line: { color: GREEN, width: 2.5, dash: 'dash' },
+      hovertemplate: 'Median bonuses: $%{y:,.0f}<extra></extra>',
+    }],
   });
 }
 
-// 4. Median supplementary vs benefit charge, by age.
+// 4. Median fee and bonus components, by age.
 export function drawFeeBreakdown(el, res) {
   const layout = baseLayout(
-    'Median fee breakdown by age', 'Age', 'Median charge per year'
+    'Median fee & bonus breakdown by age', 'Age', 'Median amount per year'
   );
   layout.barmode = 'group';
   layout.bargap = 0.15;
   layout.hovermode = 'x unified';
   const labels = useAgeLabels(layout, res.ages);
+  const bar = (y, name, color) => ({
+    type: 'bar', x: labels, y, name, marker: { color }, hovertemplate: '$%{y:,.0f}',
+  });
   Plotly.react(el, [
-    { type: 'bar', x: labels, y: res.suppMed, name: 'Supplementary charge', marker: { color: ORANGE },
-      hovertemplate: '$%{y:,.0f}' },
-    { type: 'bar', x: labels, y: res.benMed, name: 'Benefit charge', marker: { color: RED },
-      hovertemplate: '$%{y:,.0f}' },
+    bar(res.suppMed, 'Supplementary charge', ORANGE),
+    bar(res.benMed, 'Benefit charge', RED),
+    bar(res.welcomeMed, 'Welcome bonus', GREEN),
+    bar(res.investMed, 'Investment bonus', PURPLE),
+    bar(res.perfMed, 'Performance bonus', TEAL),
+  ], layout, config());
+}
+
+// Cumulative fees & charges against cumulative bonuses (benefits), median across trials.
+export function drawCumulative(el, res) {
+  const layout = baseLayout('Cumulative fees & charges vs bonuses', 'Age', 'Cumulative amount');
+  layout.hovermode = 'x unified';
+  const labels = useAgeLabels(layout, res.ages);
+  const line = (med, p5, p95, name, color, dash) => ({
+    type: 'scatter', mode: 'lines', x: labels, y: med, name,
+    line: { color, width: 2.5, dash },
+    customdata: res.ages.map((_, i) => [p5[i], p95[i]]),
+    hovertemplate: `${name}: $%{y:,.0f} (5th $%{customdata[0]:,.0f}, 95th $%{customdata[1]:,.0f})<extra></extra>`,
+  });
+  Plotly.react(el, [
+    line(res.cumFeeMed, res.cumFeeP5, res.cumFeeP95, 'Cumulative fees & charges (median)', RED, 'solid'),
+    line(res.cumBonusMed, res.cumBonusP5, res.cumBonusP95, 'Cumulative bonuses (median)', GREEN, 'dash'),
   ], layout, config());
 }
 
@@ -214,6 +243,7 @@ export function drawAll(els, res, extras) {
   if (extras) drawSurrender(els.surrender, res, extras);
   drawFeeBand(els.fees, res);
   drawFeeBreakdown(els.breakdown, res);
+  if (els.cumulative) drawCumulative(els.cumulative, res);
 }
 
 export function clearAll(els) {

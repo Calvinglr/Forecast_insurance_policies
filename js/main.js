@@ -185,6 +185,16 @@ function renderCards() {
     { k: '95th percentile (good case)', v: sim ? money(sim.tavP95.at(-1), 0) : pending },
     { k: 'Premiums paid', v: money(premiums, 0) },
   ];
+  // Totals over the whole projection: the median trial, with the 5th-95th range underneath.
+  const total = (k, arr) => ({
+    k, v: sim ? money(arr[1], 0) : pending,
+    s: sim ? `5th–95th: ${money(arr[0], 0)} – ${money(arr[2], 0)}` : '',
+  });
+  cards.push(
+    total('Total dividends received (paid out + reinvested)', sim && sim.dividendsTotal),
+    total('Total fees & charges', sim && sim.feesTotal),
+    total('Total bonuses (benefits) received', sim && sim.bonusesTotal),
+  );
   if (sim && sim.trialsNeedingTopup > 0) {
     const pct = (100 * sim.trialsNeedingTopup) / sim.n;
     cards.push({
@@ -193,7 +203,7 @@ function renderCards() {
     });
   }
   $('cards').innerHTML = cards
-    .map((c) => `<div class="card${c.warn ? ' warn' : ''}"><div class="k">${c.k}</div><div class="v">${c.v}</div></div>`)
+    .map((c) => `<div class="card${c.warn ? ' warn' : ''}"><div class="k">${c.k}</div><div class="v">${c.v}</div>${c.s ? `<div class="s">${c.s}</div>` : ''}</div>`)
     .join('');
 }
 
@@ -210,7 +220,8 @@ function renderTable(rows, inputs) {
     ['Investment bonus', m((r) => r.investmentBonus)],
     ['Performance bonus', m((r) => r.performanceBonus)],
     ['Contribution + bonuses', m((r) => r.contributionAftBonuses)],
-    ['Dividends', (r) => r.decision, 'txt'],
+    ['Dividends earned', m((r) => r.dividends)],
+    ['Dividend use', (r) => r.decision, 'txt'],
     ['Withdrawal', m((r) => r.withdrawal)],
     ['Withdrawal charge', m((r) => r.partialWithdrawalCharge)],
     ['Supplementary charge', m((r) => r.supplementaryCharge)],
@@ -246,7 +257,7 @@ function setMsg(id, text, kind) {
 // ---------------------------------------------------------------------------
 const chartEls = {
   hist: $('chart-hist'), tav: $('chart-tav'), surrender: $('chart-surrender'),
-  fees: $('chart-fees'), breakdown: $('chart-breakdown'),
+  fees: $('chart-fees'), breakdown: $('chart-breakdown'), cumulative: $('chart-cumulative'),
 };
 let worker = null;
 let simTimer = null;
@@ -289,6 +300,7 @@ function startSimulation(inputs) {
       const extras = chartExtras();
       if (plotlyOk) drawAll(chartEls, lastSim, extras);
       updateSurrenderNote(lastSim, extras);
+      updateCumulativeNote(lastSim);
       renderCards();
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
       setStatus(
@@ -624,6 +636,13 @@ function chartExtras() {
   };
 }
 
+function updateCumulativeNote(sim) {
+  const i = sim.cumBonusMed.findIndex((b, k) => b > 0 && b >= sim.cumFeeMed[k]);
+  $('cumulative-note').textContent = i < 0
+    ? 'Median cumulative bonuses stay below median cumulative fees & charges for the whole projection.'
+    : `Median cumulative bonuses first reach cumulative fees & charges at age ${sim.ages[i]} (policy year ${i + 1}).`;
+}
+
 function updateSurrenderNote(sim, extras) {
   const surrender = sim.surrMed;
   const firstAge = (series) => {
@@ -696,6 +715,7 @@ function update() {
     renderDepletion();
     $('dep-info').textContent = '';
     $('surrender-note').textContent = '';
+    $('cumulative-note').textContent = '';
     $('cards').innerHTML = '';
     $('forecast').innerHTML = '';
     clearAll(chartEls);

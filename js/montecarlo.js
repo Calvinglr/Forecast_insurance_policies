@@ -25,6 +25,13 @@ export function runMonteCarlo(plan, inputs, nTrials, nextShocks, onProgress) {
   // (Year-major, so we can sort one year at a time.)
   const mk = () => Array.from({ length: years }, () => new Float64Array(nTrials));
   const tav = mk(), fee = mk(), supp = mk(), ben = mk(), surr = mk();
+  // Newer arrays use 32-bit numbers to save memory (plenty of precision for dollar amounts).
+  const mk32 = () => Array.from({ length: years }, () => new Float32Array(nTrials));
+  const perf = mk32(), cumFee = mk32(), cumBonus = mk32();
+  const totalDividends = new Float64Array(nTrials);
+  // Welcome and investment bonuses depend only on the premium, not on returns, so every trial
+  // has the same ones; the performance bonus is the part that varies.
+  let fixedBonus = null;
   // Surrender value = account value - full-surrender charge x regular-premium value (reinvested dividends carry no charge).
   const surrFactor = Array.from({ length: years }, (_, y) => plan.fullSurrenderCharge[String(y + 1)] ?? 0);
   let trialsNeedingTopup = 0;
@@ -33,9 +40,16 @@ export function runMonteCarlo(plan, inputs, nTrials, nextShocks, onProgress) {
   const progressEvery = Math.max(1, Math.floor(nTrials / 50));
   for (let i = 0; i < nTrials; i++) {
     const rows = runForecast(plan, { ...inputs, shocks: nextShocks() });
-    let firstTopup = -1;
+    if (fixedBonus === null) fixedBonus = rows.map((r) => [r.welcomeBonus, r.investmentBonus]);
+    let firstTopup = -1, runFee = 0, runBonus = 0, runDiv = 0;
     for (let y = 0; y < years; y++) {
       const r = rows[y];
+      runFee += r.totalFees;
+      runBonus += r.welcomeBonus + r.investmentBonus + r.performanceBonus;
+      runDiv += r.dividends;
+      perf[y][i] = r.performanceBonus;
+      cumFee[y][i] = runFee;
+      cumBonus[y][i] = runBonus;
       tav[y][i] = r.totalTavEnd;
       fee[y][i] = r.totalFees;
       supp[y][i] = r.supplementaryCharge;
@@ -45,6 +59,7 @@ export function runMonteCarlo(plan, inputs, nTrials, nextShocks, onProgress) {
       // leave less than the $10,000 minimum.
       if ((!r.fundSufficient || r.withdrawalBlocked) && firstTopup < 0) firstTopup = y;
     }
+    totalDividends[i] = runDiv;
     if (firstTopup >= 0) { trialsNeedingTopup++; firstTopupInYear[firstTopup]++; }
     if (onProgress && (i + 1) % progressEvery === 0) onProgress((i + 1) / nTrials);
   }
@@ -65,6 +80,14 @@ export function runMonteCarlo(plan, inputs, nTrials, nextShocks, onProgress) {
   const [suppMed] = stat(supp, [50]);
   const [benMed] = stat(ben, [50]);
   const [surrMed] = stat(surr, [50]);
+  const [perfMed] = stat(perf, [50]);
+  const [cumFeeP5, cumFeeMed, cumFeeP95] = stat(cumFee, [5, 50, 95]);
+  const [cumBonusP5, cumBonusMed, cumBonusP95] = stat(cumBonus, [5, 50, 95]);
+  const welcomeMed = fixedBonus.map((b) => b[0]);
+  const investMed = fixedBonus.map((b) => b[1]);
+  const bonusMed = perfMed.map((v, y) => v + welcomeMed[y] + investMed[y]); // median of (fixed + varying) = fixed + median
+  totalDividends.sort();
+  const divTotals = [5, 50, 95].map((p) => percentileSorted(totalDividends, p));
 
   // Running total: how many trials have needed a top-up by the end of each policy year.
   const topupCumulative = [];
@@ -74,5 +97,11 @@ export function runMonteCarlo(plan, inputs, nTrials, nextShocks, onProgress) {
   return {
     n: nTrials, ages, finalTavs, trialsNeedingTopup, topupCumulative,
     tavP5, tavMed, tavP95, feeP5, feeMed, feeP95, suppMed, benMed, surrMed,
+    perfMed, welcomeMed, investMed, bonusMed,
+    cumFeeP5, cumFeeMed, cumFeeP95, cumBonusP5, cumBonusMed, cumBonusP95,
+    // Totals over the whole projection, per trial: [5th, median, 95th]
+    dividendsTotal: divTotals,
+    feesTotal: [cumFeeP5, cumFeeMed, cumFeeP95].map((a) => a[years - 1]),
+    bonusesTotal: [cumBonusP5, cumBonusMed, cumBonusP95].map((a) => a[years - 1]),
   };
 }
