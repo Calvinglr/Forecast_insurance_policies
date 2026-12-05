@@ -11,12 +11,23 @@
 <body>
   <header class="top">
     <h1>Investment-Linked Policy Simulator</h1>
-    <p class="sub">AIA Wealth Venture (AWV) · illustration only, not financial advice</p>
+    <p class="sub"><span id="product-sub">AIA Wealth Venture (AWV)</span> · illustration only, not financial advice</p>
   </header>
 
   <main class="layout">
     <!-- ============ INPUT PANEL ============ -->
     <aside class="panel" aria-label="Assumptions">
+      <section>
+        <h2>Product</h2>
+        <label>Policy to illustrate
+          <select id="product">
+            <option value="awv">AIA Wealth Venture (AWV)</option>
+            <option value="pwe2">AIA Platinum Wealth Elite 2.0 (PWE2)</option>
+          </select>
+        </label>
+        <p id="product-msg" class="hint"></p>
+      </section>
+
       <section>
         <h2>Client</h2>
         <label>Entry age
@@ -25,18 +36,27 @@
         <label>Gender
           <select id="gender"><option>Male</option><option>Female</option></select>
         </label>
+        <label data-product="pwe2">Smoker status
+          <select id="smoker"><option value="0">Non-smoker</option><option value="1">Smoker</option></select>
+        </label>
       </section>
 
       <section>
         <h2>Investment</h2>
-        <label>Annual premium ($)
+        <label data-product="pwe2">Premium type
+          <select id="premiumType"><option>Regular</option><option>Single</option></select>
+        </label>
+        <label><span id="premium-label">Annual premium ($)</span>
           <input id="premium" type="number" min="0" step="100">
         </label>
-        <label>Payment frequency
+        <label data-product="awv">Payment frequency
           <select id="frequency"></select>
         </label>
+        <label data-product="pwe2">Insured amount ($)
+          <input id="insuredAmount" type="number" min="0" step="10000">
+        </label>
         <p id="premium-msg" class="msg"></p>
-        <label>Premium payment years <output id="premiumYears-out"></output>
+        <label id="premiumYears-label">Premium payment years <output id="premiumYears-out"></output>
           <input id="premiumYears" type="range" min="1" max="8" step="1">
         </label>
         <p id="years-msg" class="msg"></p>
@@ -87,7 +107,7 @@
           <h3>Fund #1</h3>
           <label>Fund name <input id="F1-name" type="text" maxlength="30"></label>
           <div class="two stats-row" id="F1-stats-row" hidden>
-            <label>Select fund history for <select id="F1-pick"></select></label>
+            <label>Load history from fund list <select id="F1-pick"></select></label>
             <label>History window <select id="F1-win"></select></label>
           </div>
           <p class="hint" id="F1-statshint"></p>
@@ -107,7 +127,7 @@
           <h3>Fund #2</h3>
           <label>Fund name <input id="F2-name" type="text" maxlength="30"></label>
           <div class="two stats-row" id="F2-stats-row" hidden>
-            <label>Select fund history for <select id="F2-pick"></select></label>
+            <label>Load history from fund list <select id="F2-pick"></select></label>
             <label>History window <select id="F2-win"></select></label>
           </div>
           <p class="hint" id="F2-statshint"></p>
@@ -127,7 +147,7 @@
           <h3>Fund #3</h3>
           <label>Fund name <input id="F3-name" type="text" maxlength="30"></label>
           <div class="two stats-row" id="F3-stats-row" hidden>
-            <label>Select fund history for <select id="F3-pick"></select></label>
+            <label>Load history from fund list <select id="F3-pick"></select></label>
             <label>History window <select id="F3-win"></select></label>
           </div>
           <p class="hint" id="F3-statshint"></p>
@@ -147,7 +167,7 @@
           <h3>Fund #4</h3>
           <label>Fund name <input id="F4-name" type="text" maxlength="30"></label>
           <div class="two stats-row" id="F4-stats-row" hidden>
-            <label>Select fund history for <select id="F4-pick"></select></label>
+            <label>Load history from fund list <select id="F4-pick"></select></label>
             <label>History window <select id="F4-win"></select></label>
           </div>
           <p class="hint" id="F4-statshint"></p>
@@ -285,16 +305,21 @@
       <details class="notes">
         <summary>Model notes</summary>
         <ul>
-          <li><strong>Premium payment years.</strong> The notebook's <code>investment</code> sets 3 years, but its forecast function ignores that and hard-codes the plan's 8-year term. This page defaults to 8. The real policy has a fixed 8-year term, so choosing fewer years also switches off the investment and performance bonuses, which need all premiums paid.</li>
-          <li><strong>Welcome bonus</strong> = tier rate × annual premium (e.g. 3% × $10,000 = $300 in year 1), paid only in years a premium is received, and tiers count payments (so monthly year 2 is tier 2). The original notebook added the bare rate as dollars, paid it after premiums stopped, and used the policy year as the payment number, so its totals differ slightly.</li>
+          <li data-product="awv"><strong>Premium payment years.</strong> The notebook's <code>investment</code> sets 3 years, but its forecast function ignores that and hard-codes the plan's 8-year term. This page defaults to 8. The real policy has a fixed 8-year term, so choosing fewer years also switches off the investment and performance bonuses, which need all premiums paid.</li>
+          <li data-product="awv"><strong>Welcome bonus</strong> = tier rate × annual premium (e.g. 3% × $10,000 = $300 in year 1), paid only in years a premium is received, and tiers count payments (so monthly year 2 is tier 2). The original notebook added the bare rate as dollars, paid it after premiums stopped, and used the policy year as the payment number, so its totals differ slightly.</li>
           <li><strong>Monte Carlo.</strong> Each trial draws one random return per fund per year (normal, or Student-t with 3 degrees of freedom), then runs the full forecast. Charts show percentiles across trials. The 5th–95th band covers 90% of outcomes. Note that median and percentile lines are taken year by year, so they don't trace any one trial.</li>
-          <li><strong>Surrender value</strong> = account value − full-surrender charge × regular-premium value, using the plan's charge for that policy year (section 5.5 of the product summary). The notebook defines the charge but never charts it, so this is new.</li>
+          <li data-product="awv"><strong>Surrender value</strong> = account value − full-surrender charge × regular-premium value, using the plan's charge for that policy year (section 5.5 of the product summary). The notebook defines the charge but never charts it, so this is new.</li>
           <li><strong>Withdrawal analysis.</strong> The notebook has no rate-based withdrawals, so this is a new rule: from the start year of your regular withdrawal (or the year after "Reinvest dividends through year" if you haven't ticked one), you withdraw (rate × account value on that day) every year as a fixed dollar amount, with no inflation increase. While it is active, dividends are reinvested rather than paid out. Your dividend and one-off settings still apply. Withdrawals come from this year's dividends first, then reinvested-dividend units, then regular units. "Depleted" means the account can no longer pay the withdrawal and charges, or a withdrawal would leave less than the policy's $10,000 minimum (product summary 6.4). The $1,000 minimum withdrawal is not enforced.</li>
-          <li><strong>Regular vs reinvested-dividend units.</strong> Following the product summary, the supplementary charge, performance bonus and full-surrender charge apply only to units bought with premiums and bonuses. Reinvested dividends and top-ups sit in a separate pool without those charges, and withdrawing dividends carries no partial-withdrawal charge. Charges are taken from both pools pro rata.</li>
-          <li><strong>Fees, bonuses and dividends in the cards and charts.</strong> "Fees & charges" = supplementary charge + benefit charge (as in the notebook). Partial-withdrawal charges and each fund's management charge (already inside its NAV growth) are not included. "Bonuses (benefits)" = welcome + investment + performance bonuses credited to the account. "Dividends received" = all dividends credited, whether paid out or reinvested. Cards show the median trial's total, with the 5th–95th range; cumulative lines are also medians across trials.</li>
-          <li><strong>Top-ups.</strong> If a year's charges exceed the account value, a real policy would lapse (product summary 7.5). The model instead adds a top-up to cover them and carries on. "Trials where the policy would lapse" counts trials where that happens at least once.</li>
-          <li><strong>Calculation end age.</strong> The forecast runs from the entry age to the age you choose (maximum 100), counting the end age as the last policy year. The benefit-charge table stops at age 99, so age 100 uses the age-99 rate.</li>
+          <li data-product="awv"><strong>Regular vs reinvested-dividend units.</strong> Following the product summary, the supplementary charge, performance bonus and full-surrender charge apply only to units bought with premiums and bonuses. Reinvested dividends and top-ups sit in a separate pool without those charges, and withdrawing dividends carries no partial-withdrawal charge. Charges are taken from both pools pro rata.</li>
+          <li data-product="awv"><strong>Fees, bonuses and dividends in the cards and charts.</strong> "Fees & charges" = supplementary charge + benefit charge (as in the notebook). Partial-withdrawal charges and each fund's management charge (already inside its NAV growth) are not included. "Bonuses (benefits)" = welcome + investment + performance bonuses credited to the account. "Dividends received" = all dividends credited, whether paid out or reinvested. Cards show the median trial's total, with the 5th–95th range; cumulative lines are also medians across trials.</li>
+          <li data-product="awv"><strong>Top-ups.</strong> If a year's charges exceed the account value, a real policy would lapse (product summary 7.5). The model instead adds a top-up to cover them and carries on. "Trials where the policy would lapse" counts trials where that happens at least once.</li>
+          <li data-product="awv"><strong>Calculation end age.</strong> The forecast runs from the entry age to the age you choose (maximum 100), counting the end age as the last policy year. The benefit-charge table stops at age 99, so age 100 uses the age-99 rate.</li>
           <li><strong>Not modelled:</strong> premium holiday, voluntary top-ups, surrender, and switching funds.</li>
+          <li data-product="pwe2"><strong>PWE2 premium and units.</strong> Each year's premium less the premium charge (30%, 25%, 15%, 8%, 6%, then 3% of a regular premium by policy year; 5% of a single premium) buys units. Premium holidays are not modelled, so every regular premium is paid for the full term you choose (5 to 10 years). The plan has no welcome, investment or performance bonuses; the optional Vitality Fund Boost and the TPD rider are not included.</li>
+          <li data-product="pwe2"><strong>PWE2 charges.</strong> Admin charge = insured amount × a rate set by entry age, for policy years 1 to 4. Insurance risk charge = rate per $1,000 × sum at risk, where sum at risk = insured amount − account value; it is waived for the first 3 years (Free Legacy Cover). Charges are worked out once a year on the value after withdrawals, not monthly. "Fees &amp; charges" in the cards and charts = premium charge + admin charge + insurance risk charge; withdrawal and fund management charges are left out.</li>
+          <li data-product="pwe2"><strong>PWE2 insurance risk rates (check these).</strong> The product summary says the rates for the basic policy are in your policy illustration. The only table in the summary is Appendix A, for the optional TPD rider, which this page uses as a stand-in. It reads those rates as monthly per $1,000 (as the rider's wording says), so ×12 a year. Ages above 69 use the age-69 rate, which understates the cost in later years. Replace the table in <code>data/pwe2_plan.json</code> with your illustration's rates if they differ.</li>
+          <li data-product="pwe2"><strong>PWE2 No Lapse Privilege.</strong> In the first 15 years the policy cannot lapse as long as you have not taken more than the Income Withdrawal Privilege (from year 6, up to 5% of the account value at the start of the year, beyond dividends). Any larger withdrawal ends the privilege for good, and the insured amount is reduced by the excess. While the privilege holds, the account can reach zero without counting as a lapse; unpaid charges are not carried forward.</li>
+          <li data-product="pwe2"><strong>PWE2 surrender value</strong> = account value − full-surrender charge × premium-unit value (50%, 40%, 30%, 20%, 10%, then 0% for a regular premium; 18%, 15%, 12%, 8%, 4%, then 0% for a single premium). Withdrawal charges follow the plan's factors on premium units only.</li>
           <li><strong>Fund data.</strong> Every fund starts with placeholder numbers (NAV 1, 5% return, 10% volatility), so enter your own or load a fund's history from the list (<code>data/fund_stats.json</code>, if you have uploaded it). Dividends are a yearly % of the NAV at the start of each year, paid on every unit held.</li>
           <li><strong>Fund management charge.</strong> Each fund has an annual charge, taken out of its NAV growth: NAV growth = return − charge (for example 8% − 1.45% = 6.55%). It starts at 0%, so enter the figure from the fund fact sheet, and leave the return as the gross figure if the fact sheet return is before charges. If your historical return is already net of the charge, leave the charge at 0%. In the sensitivity table the return axis is the return before this charge.</li>
           <li><strong>Random numbers</strong> come from a seeded JavaScript generator, so the same seed gives different paths than numpy would.</li>
