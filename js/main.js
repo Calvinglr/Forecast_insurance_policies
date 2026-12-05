@@ -3,7 +3,9 @@
 //   form inputs -> readForm() -> runForecast()   -> sample-path table   (instant)
 //                            \-> Web Worker      -> Monte Carlo charts  (after a short pause)
 
-import { FREQUENCIES, PREMIUM_TERM_YEARS, runForecast, summarise, validateInvestment } from './awv.js';
+import * as AWV from './awv.js';
+import * as PWE2 from './pwe2.js';
+import { FREQUENCIES, PREMIUM_TERM_YEARS, summarise, validateInvestment } from './awv.js';
 import { makeTrialShocks } from './rng.js';
 import { drawAll, clearAll, drawDepletion } from './charts.js';
 import { buildCells, renderSensitivity, renderLegend } from './sensitivity.js';
@@ -12,12 +14,29 @@ import { buildWithdrawalCells, depletionSeries, RISK_THRESHOLD } from './withdra
 const FUND_CODES = ['F1', 'F2', 'F3', 'F4'];
 const $ = (id) => document.getElementById(id);
 
-let plan; // loaded from data/awv_plan.json
+let plan; // the selected product's plan file (data/awv_plan.json or data/pwe2_plan.json)
+
+// The products on offer. 'years' is the allowed range for the premium payment years slider.
+const PRODUCTS = {
+  awv: {
+    file: 'data/awv_plan.json', name: 'AIA Wealth Venture (AWV)', short: 'AIA Wealth Venture (AWV)',
+    years: { min: 1, max: 8 }, defaults: { premium: 10000, premiumYears: 8 },
+    blurb: 'Eight-year premium term, with welcome, investment and performance bonuses.',
+  },
+  pwe2: {
+    file: 'data/pwe2_plan.json', name: 'AIA Platinum Wealth Elite 2.0 (PWE2)', short: 'AIA Platinum Wealth Elite 2.0 (PWE2)',
+    years: { min: 5, max: 10 }, defaults: { premium: 50000, premiumYears: 5 },
+    blurb: 'Regular premium for 5 to 10 years, or a single premium. Premium charge up front, no bonuses, insured amount from $500,000.',
+  },
+};
+let product = 'awv';
+const runForecast = (pl, inputs) => (pl.engine === 'pwe2' ? PWE2.runForecast : AWV.runForecast)(pl, inputs);
 let fundStats = null; // data/fund_stats.json: return and volatility history for many funds (optional)
 
 // Starting values: these mirror the notebook (cells 2, 4, 13).
 const DEFAULTS = {
   age: 57, gender: 'Male',
+  product: 'awv', smoker: '0', premiumType: 'Regular', insuredAmount: 500000,
   premium: 10000, frequency: 'Annual',
   premiumYears: 8, endAge: 100, reinvestYears: 10,
   wdDivOn: true, wdAdhocYear: 11, wdAdhocAmt: 20000, wdRegRate: 4, wdRegStart: 11,
@@ -45,6 +64,7 @@ const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
 // Form field id -> short key used to save/restore a scenario in the page address.
 const URL_KEYS = {
+  product: 'prod', smoker: 'smk', premiumType: 'ptype', insuredAmount: 'ia',
   age: 'age', gender: 'sex', premium: 'prem', frequency: 'freq', premiumYears: 'py',
   endAge: 'end', reinvestYears: 'ry',
   wdDivOn: 'wdv', wdDivEnd: 'wde', wdAdhocOn: 'wao', wdAdhocYear: 'way', wdAdhocAmt: 'waa',
@@ -185,11 +205,14 @@ function readForm() {
     client: {
       entryAge,
       gender: $('gender').value,
+      smoker: $('smoker').value === '1',
     },
     investment: {
       annualPremium: Math.max(num($('premium'), 0), 0),
       paymentFrequency: $('frequency').value,
-      premiumPaymentYears: clamp(Math.round(num($('premiumYears'), 8)), 1, 8),
+      premiumPaymentYears: clamp(Math.round(num($('premiumYears'), 8)), PRODUCTS[product].years.min, PRODUCTS[product].years.max),
+      premiumType: product === 'pwe2' ? $('premiumType').value : 'Regular',
+      insuredAmount: Math.max(num($('insuredAmount'), DEFAULTS.insuredAmount), 0),
       projectionYears,
       yearsToReinvest,
     },
@@ -226,7 +249,7 @@ function renderCards() {
   cards.push(
     total('Total dividends received (paid out + reinvested)', sim && sim.dividendsTotal),
     total('Total fees & charges', sim && sim.feesTotal),
-    total('Total bonuses (benefits) received', sim && sim.bonusesTotal),
+    ...(plan.labels && plan.labels.noBonuses ? [] : [total('Total bonuses (benefits) received', sim && sim.bonusesTotal)]),
   );
   if (sim && sim.trialsNeedingTopup > 0) {
     const pct = (100 * sim.trialsNeedingTopup) / sim.n;
@@ -244,22 +267,32 @@ function renderTable(rows, inputs) {
   const active = FUND_CODES.filter((c) => inputs.funds[c].weight > 0);
   const m = (fn) => (r) => money(fn(r));
 
+  const pw = plan.engine === 'pwe2';
   const cols = [
     ['Year', (r) => r.policyYear, 'txt'],
     ['Age', (r) => r.age, 'txt'],
     ...active.map((c) => [`${inputs.funds[c].name} NAV (start)`, m((r) => r.navBeg[c])]),
     ['Value (start)', m((r) => r.totalTavBeg)],
-    ['Welcome bonus', m((r) => r.welcomeBonus)],
-    ['Investment bonus', m((r) => r.investmentBonus)],
-    ['Performance bonus', m((r) => r.performanceBonus)],
-    ['Contribution + bonuses', m((r) => r.contributionAftBonuses)],
+    ...(pw
+      ? [
+        ['Premium', m((r) => r.contribution)],
+        ['Premium charge', m((r) => r.premiumCharge)],
+        ['Invested (premium − charge)', m((r) => r.contributionAftBonuses)],
+      ]
+      : [
+        ['Welcome bonus', m((r) => r.welcomeBonus)],
+        ['Investment bonus', m((r) => r.investmentBonus)],
+        ['Performance bonus', m((r) => r.performanceBonus)],
+        ['Contribution + bonuses', m((r) => r.contributionAftBonuses)],
+      ]),
     ['Dividends earned', m((r) => r.dividends)],
     ['Dividend use', (r) => r.decision, 'txt'],
     ['Withdrawal', m((r) => r.withdrawal)],
     ['Withdrawal charge', m((r) => r.partialWithdrawalCharge)],
-    ['Supplementary charge', m((r) => r.supplementaryCharge)],
-    ['Benefit charge', m((r) => r.benefitCharge)],
+    [pw ? 'Admin charge' : 'Supplementary charge', m((r) => r.supplementaryCharge)],
+    [pw ? 'Insurance risk charge' : 'Benefit charge', m((r) => r.benefitCharge)],
     ['Total fees & charges', m((r) => r.totalFees)],
+    ...(pw ? [['No Lapse Privilege', (r) => (r.noLapseActive ? 'In force' : 'Not in force'), 'txt']] : []),
     ['Top-up required', m((r) => r.topupRequired)],
     ...active.map((c) => [`${inputs.funds[c].name} units (end)`, (r) => r.unitsEnd[c].toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })]),
     ...active.map((c) => [`${inputs.funds[c].name} value (end)`, m((r) => r.tavEnd[c])]),
@@ -328,6 +361,7 @@ function startSimulation(inputs) {
       setStatus(`Running ${inputs.nTrials.toLocaleString()} trials… ${Math.round(msg.fraction * 100)}%`, { progress: msg.fraction });
     } else if (msg.type === 'done') {
       lastSim = msg.result;
+      lastSim.labels = plan.labels || null;
       $('charts').classList.remove('stale');
       const plotlyOk = typeof Plotly !== 'undefined';
       const extras = chartExtras();
@@ -670,6 +704,7 @@ function chartExtras() {
 }
 
 function updateCumulativeNote(sim) {
+  if (plan.labels && plan.labels.noBonuses) { $('cumulative-note').textContent = `${plan.name} has no bonuses, so this chart shows fees and charges only. They include the premium charge taken from each premium.`; return; }
   const i = sim.cumBonusMed.findIndex((b, k) => b > 0 && b >= sim.cumFeeMed[k]);
   $('cumulative-note').textContent = i < 0
     ? 'Median cumulative bonuses stay below median cumulative fees & charges for the whole projection.'
@@ -682,6 +717,13 @@ function updateSurrenderNote(sim, extras) {
     const i = series.findIndex((v, k) => extras.cumPremiums[k] > 0 && v >= extras.cumPremiums[k]);
     return i < 0 ? 'never within the projection' : `age ${sim.ages[i]}`;
   };
+  if (plan.engine === 'pwe2') {
+    const t = plan.fullSurrenderCharge[lastInputs && lastInputs.investment.premiumType === 'Single' ? 'single' : 'regular'];
+    $('surrender-note').textContent =
+      `Surrender value = account value − full-surrender charge × premium-unit value (reinvested dividends carry no surrender charge). The charge is ${Math.round(t[0] * 100)}% in year 1, falling to ${Math.round(t[4] * 100)}% in year 5, and 0% from year 6. ` +
+      `Median account value first reaches the premiums paid at ${firstAge(sim.tavMed)}; median surrender value at ${firstAge(surrender)}.`;
+    return;
+  }
   const pct = (y) => `${Math.round((plan.fullSurrenderCharge[String(y)] ?? 0) * 100)}%`;
   $('surrender-note').textContent =
     `Surrender value = account value − full-surrender charge × regular-premium value (reinvested dividends carry no surrender charge). The charge is ${pct(1)} in year 1, falling to ${pct(10)} in year 10, ` +
@@ -718,18 +760,26 @@ function update() {
   setMsg('weight-total', `Fund weights add up to ${+(weightSum * 100).toFixed(2)}%${weightsOk ? '.' : ', but must add up to 100%.'}`, weightsOk ? 'good' : 'bad');
 
   // Premium validation (replaces AWV_validate_investment)
-  const check = validateInvestment(plan, investment.paymentFrequency, investment.annualPremium);
+  const pw = plan.engine === 'pwe2';
+  const single = pw && investment.premiumType === 'Single';
+  $('premium-label').textContent = single ? 'Single premium ($)' : pw ? 'Annual premium ($)' : 'Annual premium ($)';
+  $('premiumYears-label').hidden = single;
+  $('premiumYears').min = PRODUCTS[product].years.min;
+  $('premiumYears').max = PRODUCTS[product].years.max;
+  const check = pw
+    ? PWE2.validateInvestment(plan, inputs.client, investment)
+    : validateInvestment(plan, investment.paymentFrequency, investment.annualPremium);
   setMsg('premium-msg', check.message, check.ok ? 'good' : 'bad');
   setMsg(
     'years-msg',
-    investment.premiumPaymentYears < PREMIUM_TERM_YEARS
+    !pw && investment.premiumPaymentYears < PREMIUM_TERM_YEARS
       ? `AWV has an 8-year premium term. Paying for fewer years would put a real policy on premium holiday, which this page does not model. The investment and performance bonuses need all premiums paid, so they are switched off here.`
       : '',
     'warn'
   );
   const err = $('error');
   const problem = !check.ok
-    ? check.message + ' Increase the premium or choose a more frequent plan.'
+    ? (pw ? check.message : check.message + ' Increase the premium or choose a more frequent plan.')
     : !weightsOk
       ? `The fund weights add up to ${+(weightSum * 100).toFixed(2)}%. They must add up to 100%.`
       : null;
@@ -799,12 +849,26 @@ function scheduleUpdate() {
   requestAnimationFrame(() => { queued = false; update(); });
 }
 
+// Show only the inputs that belong to the selected product, and rename the page heading.
+function applyProductUI() {
+  document.querySelectorAll('[data-product]').forEach((el) => {
+    el.hidden = !el.dataset.product.split(' ').includes(product);
+  });
+  $('product-sub').textContent = PRODUCTS[product].short;
+  $('product-msg').textContent = PRODUCTS[product].blurb;
+  $('premiumYears').min = PRODUCTS[product].years.min;
+  $('premiumYears').max = PRODUCTS[product].years.max;
+}
+
 // ---------------------------------------------------------------------------
 // Start-up
 // ---------------------------------------------------------------------------
 async function init() {
   try {
-    plan = await fetch('data/awv_plan.json').then((r) => r.json());
+    const wanted = new URLSearchParams(location.search).get('prod');
+    if (wanted && PRODUCTS[wanted]) product = wanted;
+    $('product').value = product;
+    plan = await fetch(PRODUCTS[product].file).then((r) => r.json());
     fundStats = await fetch('data/fund_stats.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   } catch (e) {
     const err = $('error');
@@ -823,7 +887,11 @@ async function init() {
   $('frequency').innerHTML = FREQUENCIES.map((f) => `<option>${f}</option>`).join('');
   buildStatsPickers();
   for (const [id, v] of Object.entries(DEFAULTS)) setField(id, v);
+  $('product').value = product;
+  if (product !== 'awv') for (const [k, v] of Object.entries(PRODUCTS[product].defaults)) setField(k, v);
   loadFromUrl();                // scenario saved in the page address (if any)
+  $('product').value = product;
+  applyProductUI();
   loadAssumptionsFromUrl();     // saved edits from the page address
   for (const code of FUND_CODES) showStatsHint(code);
 
@@ -836,6 +904,26 @@ async function init() {
     $(`${code}-pick`).addEventListener('change', () => { applyStats(code, { fillName: true }); scheduleUpdate(); });
     $(`${code}-win`).addEventListener('change', () => { applyStats(code, { fillName: false }); scheduleUpdate(); });
   }
+  // Switching product loads its plan file and puts that product's starting premium and term in place.
+  $('product').addEventListener('change', async () => {
+    const next = $('product').value;
+    if (next === product) return;
+    try {
+      const nextPlan = await fetch(PRODUCTS[next].file).then((r) => r.json());
+      stopWorker();
+      product = next;
+      plan = nextPlan;
+      for (const [k, v] of Object.entries(PRODUCTS[next].defaults)) setField(k, v);
+      applyProductUI();
+      sensGrid = null; depGrid = null;
+      scheduleUpdate();
+    } catch (e) {
+      $('product').value = product;
+      const err = $('error');
+      err.hidden = false;
+      err.textContent = 'Could not load that product\'s data file (' + PRODUCTS[next].file + '). Check it has been uploaded.';
+    }
+  });
   $('reset-assumptions').addEventListener('click', () => {
     resetFundAssumptions();
     scheduleUpdate();

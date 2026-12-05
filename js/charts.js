@@ -123,12 +123,13 @@ export function drawValueBand(el, res) {
 
 // 3. Total fees and charges per policy year, against the bonuses (benefits) received that year.
 export function drawFeeBand(el, res) {
+  const noBonuses = !!(res.labels && res.labels.noBonuses);
   drawBand(el, {
     ages: res.ages, p5: res.feeP5, med: res.feeMed, p95: res.feeP95,
     color: RED, fill: RED_FILL, medName: 'Median fees', label: 'Median fees',
-    title: 'Fees & charges vs bonuses per policy year',
+    title: noBonuses ? 'Fees & charges per policy year' : 'Fees & charges vs bonuses per policy year',
     yTitle: 'Per policy year',
-    extra: [{
+    extra: noBonuses ? [] : [{
       y: res.bonusMed, name: 'Median bonuses received',
       line: { color: GREEN, width: 2.5, dash: 'dash' },
       hovertemplate: 'Median bonuses: $%{y:,.0f}<extra></extra>',
@@ -138,8 +139,9 @@ export function drawFeeBand(el, res) {
 
 // 4. Median fee and bonus components, by age.
 export function drawFeeBreakdown(el, res) {
+  const noBonuses = !!(res.labels && res.labels.noBonuses);
   const layout = baseLayout(
-    'Median fee & bonus breakdown by age', 'Age', 'Median amount per year'
+    noBonuses ? 'Median fee breakdown by age' : 'Median fee & bonus breakdown by age', 'Age', 'Median amount per year'
   );
   layout.barmode = 'group';
   layout.bargap = 0.15;
@@ -148,18 +150,22 @@ export function drawFeeBreakdown(el, res) {
   const bar = (y, name, color) => ({
     type: 'bar', x: labels, y, name, marker: { color }, hovertemplate: '$%{y:,.0f}',
   });
-  Plotly.react(el, [
-    bar(res.suppMed, 'Supplementary charge', ORANGE),
-    bar(res.benMed, 'Benefit charge', RED),
-    bar(res.welcomeMed, 'Welcome bonus', GREEN),
-    bar(res.investMed, 'Investment bonus', PURPLE),
-    bar(res.perfMed, 'Performance bonus', TEAL),
-  ], layout, config());
+  const L = res.labels || {};
+  const traces = [];
+  if (L.prem) traces.push(bar(res.premMed, L.prem, PURPLE));
+  traces.push(bar(res.suppMed, L.supp || 'Supplementary charge', ORANGE));
+  traces.push(bar(res.benMed, L.ben || 'Benefit charge', RED));
+  if (!L.noBonuses) {
+    traces.push(bar(res.welcomeMed, 'Welcome bonus', GREEN));
+    traces.push(bar(res.investMed, 'Investment bonus', PURPLE));
+    traces.push(bar(res.perfMed, 'Performance bonus', TEAL));
+  }
+  Plotly.react(el, traces, layout, config());
 }
 
 // Cumulative fees & charges against cumulative bonuses (benefits), median across trials.
 export function drawCumulative(el, res) {
-  const layout = baseLayout('Cumulative fees & charges vs bonuses', 'Age', 'Cumulative amount');
+  const layout = baseLayout((res.labels && res.labels.noBonuses) ? 'Cumulative fees & charges' : 'Cumulative fees & charges vs bonuses', 'Age', 'Cumulative amount');
   layout.hovermode = 'x unified';
   const labels = useAgeLabels(layout, res.ages);
   const line = (med, p5, p95, name, color, dash) => ({
@@ -168,10 +174,11 @@ export function drawCumulative(el, res) {
     customdata: res.ages.map((_, i) => [p5[i], p95[i]]),
     hovertemplate: `${name}: $%{y:,.0f} (5th $%{customdata[0]:,.0f}, 95th $%{customdata[1]:,.0f})<extra></extra>`,
   });
-  Plotly.react(el, [
-    line(res.cumFeeMed, res.cumFeeP5, res.cumFeeP95, 'Cumulative fees & charges (median)', RED, 'solid'),
-    line(res.cumBonusMed, res.cumBonusP5, res.cumBonusP95, 'Cumulative bonuses (median)', GREEN, 'dash'),
-  ], layout, config());
+  const traces = [line(res.cumFeeMed, res.cumFeeP5, res.cumFeeP95, 'Cumulative fees & charges (median)', RED, 'solid')];
+  if (!(res.labels && res.labels.noBonuses)) {
+    traces.push(line(res.cumBonusMed, res.cumBonusP5, res.cumBonusP95, 'Cumulative bonuses (median)', GREEN, 'dash'));
+  }
+  Plotly.react(el, traces, layout, config());
 }
 
 // Premiums paid vs account value vs surrender value, over age.
