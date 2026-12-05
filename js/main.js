@@ -10,11 +10,10 @@ import { buildCells, renderSensitivity, renderLegend } from './sensitivity.js';
 import { buildWithdrawalCells, depletionSeries, RISK_THRESHOLD } from './withdrawal.js';
 
 const FUND_CODES = ['F1', 'F2', 'F3', 'F4'];
-// Funds #1 and #2 start from the notebook's AGAIF and AGDIF data; #3 and #4 start empty.
-const DATA_KEY = { F1: 'AGAIF', F2: 'AGDIF' };
 const $ = (id) => document.getElementById(id);
 
-let plan, fundData; // loaded from data/*.json
+let plan; // loaded from data/awv_plan.json
+let fundStats = null; // data/fund_stats.json: return and volatility history for many funds (optional)
 
 // Starting values: these mirror the notebook (cells 2, 4, 13).
 const DEFAULTS = {
@@ -22,10 +21,14 @@ const DEFAULTS = {
   premium: 10000, frequency: 'Annual',
   premiumYears: 8, endAge: 100, reinvestYears: 10,
   wdDivOn: true, wdAdhocYear: 11, wdAdhocAmt: 20000, wdRegRate: 4, wdRegStart: 11,
-  'F1-name': 'AGAIF', 'F2-name': 'AGDIF', 'F3-name': 'Fund 3', 'F4-name': 'Fund 4',
+  'F1-name': 'Fund 1', 'F2-name': 'Fund 2', 'F3-name': 'Fund 3', 'F4-name': 'Fund 4',
   'F1-weight': 100, 'F2-weight': 0, 'F3-weight': 0, 'F4-weight': 0,
+  'F1-pick': '', 'F2-pick': '', 'F3-pick': '', 'F4-pick': '', 'F1-win': '5Y', 'F2-win': '5Y', 'F3-win': '5Y', 'F4-win': '5Y',
   'F1-fmc': 0, 'F2-fmc': 0, 'F3-fmc': 0, 'F4-fmc': 0,
-  'F3-nav': 1, 'F3-mu': 0, 'F3-sigma': 0, 'F3-divy': 0, 'F4-nav': 1, 'F4-mu': 0, 'F4-sigma': 0, 'F4-divy': 0,
+  'F1-nav': 1, 'F1-mu': 5, 'F1-sigma': 10, 'F1-divy': 0,
+  'F2-nav': 1, 'F2-mu': 5, 'F2-sigma': 10, 'F2-divy': 0,
+  'F3-nav': 1, 'F3-mu': 5, 'F3-sigma': 10, 'F3-divy': 0,
+  'F4-nav': 1, 'F4-mu': 5, 'F4-sigma': 10, 'F4-divy': 0,
   distribution: 'normal', trials: 10000, seed: 42,
 };
 
@@ -48,7 +51,7 @@ const URL_KEYS = {
   wdRegOn: 'wro', wdRegRate: 'wrr', wdRegStart: 'wrs', wdRegEnd: 'wre',
   distribution: 'dist', trials: 'n', seed: 'seed',
 };
-const ASSUMPTION_KEYS = FUND_CODES.flatMap((c) => ['name', 'weight', 'mu', 'sigma', 'divy', 'nav', 'fmc'].map((k) => `${c}-${k}`));
+const ASSUMPTION_KEYS = FUND_CODES.flatMap((c) => ['name', 'weight', 'mu', 'sigma', 'divy', 'nav', 'fmc', 'pick', 'win'].map((k) => `${c}-${k}`));
 
 // ---------------------------------------------------------------------------
 // Form <-> defaults <-> URL
@@ -59,24 +62,54 @@ function setField(id, value) {
   else el.value = value;
 }
 
-// Fill return / volatility / dividend boxes from the fund data for the chosen window.
-function applyHistoricalAssumptions(resetNav = false) {
-  const horizon = '1y'; // the notebook's default window for funds #1 and #2
+// Put every fund back to its placeholder values (names and weights are left alone).
+function resetFundAssumptions() {
   for (const code of FUND_CODES) {
-    const f = DATA_KEY[code] ? fundData.funds[DATA_KEY[code]] : null;
-    if (!f) {
-      // Funds #3 and #4: no notebook data. Only an explicit reset clears them.
-      if (resetNav) for (const k of ['nav', 'mu', 'sigma', 'divy']) setField(`${code}-${k}`, DEFAULTS[`${code}-${k}`]);
-      $(`${code}-price`).textContent = 'No notebook data for this fund: type its NAV, return, volatility and dividend %.';
-      continue;
-    }
-    const h = f.horizons[horizon];
-    setField(`${code}-mu`, +(h.return * 100).toFixed(2));
-    setField(`${code}-sigma`, +(h.vol * 100).toFixed(2));
-    setField(`${code}-divy`, +((f.latestDividend / f.latestPrice) * 100).toFixed(2)); // dividend per unit / NAV, as a %
-    if (resetNav) setField(`${code}-nav`, +f.latestPrice.toFixed(4));
-    $(`${code}-price`).textContent = `Notebook data (${f.name}): NAV ${f.latestPrice.toFixed(4)} as of ${fundData.asOf}. Type over any box to change it.`;
+    for (const k of ['nav', 'mu', 'sigma', 'divy', 'fmc']) setField(`${code}-${k}`, DEFAULTS[`${code}-${k}`]);
+    setField(`${code}-pick`, '');
+    showStatsHint(code);
   }
+}
+
+// ---------------------------------------------------------------------------
+// Fund list (data/fund_stats.json): pick a fund and a history window to fill return and volatility
+// ---------------------------------------------------------------------------
+const STAT_WINDOWS = [['1Y', '1 year'], ['3Y', '3 years'], ['5Y', '5 years'], ['10Y', '10 years'], ['SI', 'Since inception']];
+const prettyFund = (key) => (key === 'AIA_S' ? 'AIA S (Money Market Fund)' : key.replace(/_/g, ' '));
+
+function buildStatsPickers() {
+  for (const code of FUND_CODES) {
+    $(`${code}-stats-row`).hidden = !fundStats;
+    if (!fundStats) continue;
+    $(`${code}-pick`).innerHTML =
+      '<option value="">Type my own</option>' +
+      Object.keys(fundStats).map((k) => `<option value="${k}">${prettyFund(k)}</option>`).join('');
+    $(`${code}-win`).innerHTML = STAT_WINDOWS.map(([k, label]) => `<option value="${k}">${label}</option>`).join('');
+  }
+}
+
+// Greys out windows the chosen fund has no history for, and shows where the numbers come from.
+function showStatsHint(code) {
+  const s = fundStats && fundStats[$(`${code}-pick`).value];
+  for (const o of $(`${code}-win`).options) o.disabled = !!s && !s[o.value];
+  $(`${code}-statshint`).textContent = s
+    ? `${prettyFund($(`${code}-pick`).value)}: history since ${s.start}, data to ${s.as_of}. Fund-list returns are already after the fund's own charges, so leave the management charge at 0%. NAV, dividend % and weight are not in the list.`
+    : '';
+}
+
+function applyStats(code, { fillName }) {
+  const key = $(`${code}-pick`).value;
+  const s = fundStats && fundStats[key];
+  showStatsHint(code);
+  if (!s) return;
+  let win = $(`${code}-win`).value;
+  if (!s[win]) { // this fund has no history for that window: use the longest one available
+    win = ['10Y', '5Y', '3Y', 'SI', '1Y'].find((w) => s[w] && w !== win) || 'SI';
+    $(`${code}-win`).value = win;
+  }
+  setField(`${code}-mu`, +(s[win].ann_return * 100).toFixed(2));
+  setField(`${code}-sigma`, +(s[win].ann_vol * 100).toFixed(2));
+  if (fillName) setField(`${code}-name`, prettyFund(key).slice(0, 30));
 }
 
 function loadFromUrl() {
@@ -771,12 +804,8 @@ function scheduleUpdate() {
 // ---------------------------------------------------------------------------
 async function init() {
   try {
-    const [p, f] = await Promise.all([
-      fetch('data/awv_plan.json').then((r) => r.json()),
-      fetch('data/funds.json').then((r) => r.json()),
-    ]);
-    plan = p;
-    fundData = f;
+    plan = await fetch('data/awv_plan.json').then((r) => r.json());
+    fundStats = await fetch('data/fund_stats.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   } catch (e) {
     const err = $('error');
     err.hidden = false;
@@ -792,17 +821,25 @@ async function init() {
   }
 
   $('frequency').innerHTML = FREQUENCIES.map((f) => `<option>${f}</option>`).join('');
+  buildStatsPickers();
   for (const [id, v] of Object.entries(DEFAULTS)) setField(id, v);
   loadFromUrl();                // scenario saved in the page address (if any)
-  applyHistoricalAssumptions(true); // fill return/vol/dividend/NAV for the chosen window...
-  loadAssumptionsFromUrl();     // ...then let any saved edits win
+  loadAssumptionsFromUrl();     // saved edits from the page address
+  for (const code of FUND_CODES) showStatsHint(code);
 
   document.querySelectorAll('.panel input, .panel select').forEach((el) => {
     el.addEventListener('input', scheduleUpdate);
     el.addEventListener('change', scheduleUpdate);
   });
   // Changing the history window refills the return/volatility boxes.
-  $('reset-assumptions').addEventListener('click', () => { applyHistoricalAssumptions(true); scheduleUpdate(); });
+  for (const code of FUND_CODES) {
+    $(`${code}-pick`).addEventListener('change', () => { applyStats(code, { fillName: true }); scheduleUpdate(); });
+    $(`${code}-win`).addEventListener('change', () => { applyStats(code, { fillName: false }); scheduleUpdate(); });
+  }
+  $('reset-assumptions').addEventListener('click', () => {
+    resetFundAssumptions();
+    scheduleUpdate();
+  });
   $('new-path').addEventListener('click', () => {
     $('seed').value = Math.floor(Math.random() * 1_000_000);
     scheduleUpdate();
