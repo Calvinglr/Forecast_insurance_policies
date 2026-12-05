@@ -25,7 +25,23 @@
   }
  },
  "AIA_Adventurous_Index_Fund": {
-  "id": "USD___F00001N0QM",
+  "id": "F00001N0QL",
+  "as_of": "2026-12-03",
+  "start": "2024-10-04",
+  "1Y": {
+   "ann_return": 0.08713,
+   "ann_vol": 0.12691
+  },
+  "3Y": null,
+  "5Y": null,
+  "10Y": null,
+  "SI": {
+   "ann_return": 0.11318,
+   "ann_vol": 0.12166
+  }
+ },
+ "AIA_Adventurous_Index_Fund__USD_": {
+  "id": "F00001N0QM",
   "as_of": "2026-12-03",
   "start": "2024-10-04",
   "1Y": {
@@ -41,7 +57,29 @@
   }
  },
  "AIA_Elite_Adventurous_Fund": {
-  "id": "USD___F000013Z2Z",
+  "id": "F000013Z2Y",
+  "as_of": "2026-12-03",
+  "start": "2019-07-23",
+  "1Y": {
+   "ann_return": 0.08908,
+   "ann_vol": 0.10611
+  },
+  "3Y": {
+   "ann_return": 0.12857,
+   "ann_vol": 0.10459
+  },
+  "5Y": {
+   "ann_return": 0.04693,
+   "ann_vol": 0.11902
+  },
+  "10Y": null,
+  "SI": {
+   "ann_return": 0.08981,
+   "ann_vol": 0.14471
+  }
+ },
+ "AIA_Elite_Adventurous_Fund__USD_": {
+  "id": "F000013Z2Z",
   "as_of": "2026-12-03",
   "start": "2019-07-19",
   "1Y": {
@@ -63,7 +101,29 @@
   }
  },
  "AIA_Elite_Balanced_Fund": {
-  "id": "USD___F000013Z31",
+  "id": "F000013Z30",
+  "as_of": "2026-12-03",
+  "start": "2019-07-24",
+  "1Y": {
+   "ann_return": 0.04571,
+   "ann_vol": 0.07396
+  },
+  "3Y": {
+   "ann_return": 0.09111,
+   "ann_vol": 0.07544
+  },
+  "5Y": {
+   "ann_return": 0.02262,
+   "ann_vol": 0.08815
+  },
+  "10Y": null,
+  "SI": {
+   "ann_return": 0.05324,
+   "ann_vol": 0.11132
+  }
+ },
+ "AIA_Elite_Balanced_Fund__USD_": {
+  "id": "F000013Z31",
   "as_of": "2026-12-03",
   "start": "2019-07-30",
   "1Y": {
@@ -85,7 +145,29 @@
   }
  },
  "AIA_Elite_Conservative_Fund": {
-  "id": "USD___F000013Z33",
+  "id": "F000013Z32",
+  "as_of": "2026-12-03",
+  "start": "2019-07-31",
+  "1Y": {
+   "ann_return": 0.00511,
+   "ann_vol": 0.04763
+  },
+  "3Y": {
+   "ann_return": 0.05361,
+   "ann_vol": 0.05385
+  },
+  "5Y": {
+   "ann_return": -0.00269,
+   "ann_vol": 0.0664
+  },
+  "10Y": null,
+  "SI": {
+   "ann_return": 0.0228,
+   "ann_vol": 0.0818
+  }
+ },
+ "AIA_Elite_Conservative_Fund__USD_": {
+  "id": "F000013Z33",
   "as_of": "2026-12-03",
   "start": "2019-12-19",
   "1Y": {
@@ -797,8 +879,8 @@
    "ann_vol": 0.03174
   }
  },
- "AIA_S": {
-  "id": "Money_Market_Fund__F0HKG0704T",
+ "AIA_S__Money_Market_Fund": {
+  "id": "F0HKG0704T",
   "as_of": "2026-12-03",
   "start": "1999-06-22",
   "1Y": {
